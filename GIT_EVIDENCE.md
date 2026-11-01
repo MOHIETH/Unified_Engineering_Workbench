@@ -18,6 +18,8 @@ This document tracks version control milestones, commit history, and repository 
 | **Foundation** | `46a816e` | `feat(core): scaffold project foundation, C++17 backend, and React dashboard` | Scaffold project structure, CMake config, C++ HTTP health endpoint, React UI dashboard with connection status, tests, and documentation. |
 | **Documentation** | `f04bf1b` | `docs(git): record initial foundation milestone commit hash` | Update GIT_EVIDENCE.md with root commit hash. |
 | **Build Fix** | `71c0e20` | `fix(cmake): add enable_testing() to root CMakeLists for ctest discovery` | Enable CTest test discovery from the root build folder. |
+| **Verification Log**| `311536c` | `docs: update AI usage log and git evidence with milestone 3 verification` | Record build verification and provenance audit. |
+| **Frontend Setup**| `200ce1d` | `build(frontend): add package-lock.json for reproducible npm installs` | Lock dependencies (React 18, Vite 6) and verify npm build. |
 
 ---
 
