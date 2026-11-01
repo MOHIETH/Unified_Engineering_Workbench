@@ -123,3 +123,37 @@ This log documents all interactions with AI development assistants (Antigravity 
   - Frontend production build succeeded (exit code 0, 32 modules, no errors).
   - Git commit `4beae87`: `feat(ui): redesign to light theme with blue-lavender palette`.
   - Note: Browser visual inspection was NOT performed automatically. To verify the visual redesign, start the backend (`.\build\backend\workbench_backend.exe`) and the frontend dev server (`cd frontend; npm run dev`) and open `http://localhost:5173` in a browser.
+
+---
+
+## Log Entry 7: Task B Part 2 – 3D Temperature Point-Cloud CSV Viewer
+- **Date / Time:** 2026-11-01 22:35:00 IST
+- **AI Tool:** Antigravity (Google DeepMind)
+- **User Prompt:** Implement Task B Part 2: 3D Temperature CSV Viewer using C++17 backend parsing, validation, and React Three.js point-cloud visualization.
+- **AI Actions:**
+  - Implemented modular C++17 CSV parser in `backend/include/csv_parser.hpp` and `backend/src/csv_parser.cpp`:
+    - Strict validation of required header: `node_id,x_m,y_m,z_m,temperature_C`.
+    - Exact column order and name checking.
+    - Rejection of duplicate `node_id`, negative/zero IDs, non-finite values (`NaN`, `inf`, `-inf`), and missing/extra row fields.
+    - Enforcement of limits: 10 MB maximum upload size, 50,000 maximum node count.
+    - Math computation of spatial bounds ($X, Y, Z$) and temperature range ($T_{\text{min}}, T_{\text{max}}$).
+    - Safe handling of constant-temperature datasets (prevent division by zero).
+  - Registered `POST /api/geometry/temperature-csv` endpoint in `backend/src/main.cpp`.
+  - Added unit test suite `backend/tests/test_csv_parser.cpp` covering 15 test cases (valid multiple nodes, valid single node, empty input, header-only, wrong header, wrong column order, missing header columns, missing row fields, extra row fields, invalid node IDs, duplicate IDs, invalid text, NaN/inf, excessive file size, and coordinate/temperature bounds). Registered with CMake and CTest.
+  - Created synthetic deterministic benchmark dataset `data/input/sample_temperature.csv` with 125 nodes ($5 \times 5 \times 5$ lattice spanning $[0, 1]^3\text{ m}$) modeling heat conduction from a $100^\circ\text{C}$ core to $20^\circ\text{C}$ exterior, copied to `frontend/public/data/sample_temperature.csv`. Documented provenance and units in `data/input/README.md`.
+  - Created modular React component `frontend/src/components/TemperatureViewer.jsx`:
+    - Three.js point-cloud rendering with circular particle texture.
+    - 5-stop cool-to-hot colormap matching calibrated horizontal legend in $^\circ\text{C}$.
+    - Raycasting-based click-to-inspect feature with spatial wireframe marker and node telemetry card.
+    - Point size adjustment slider (6 px to 24 px).
+    - OrbitControls with fit-to-dataset camera framing and view reset.
+    - Resource cleanup on unmount (geometries, materials, textures, renderer DOM).
+  - Updated `frontend/src/services/api.js` with `uploadTemperatureCsv()`.
+  - Integrated into `frontend/src/App.jsx` with sub-tab toggle under Geometry and direct access under Thermal Analysis.
+  - Updated `README.md` with complete documentation of the feature, endpoints, limits, and usage.
+- **Verification:**
+  - CMake configure and build: 100% success (`workbench_backend.exe`, `test_csv_parser.exe`).
+  - CTest test run: 3/3 passed (100% pass rate: `HealthCheckTest`, `StlParserTest`, `CsvParserTest`).
+  - Frontend production build (`npm run build`): Exit code 0, 33 modules transformed, 0 errors.
+  - Live backend verification: Tested `GET /api/health`, `POST /api/geometry/stl`, and `POST /api/geometry/temperature-csv` with valid and invalid payloads. Confirmed HTTP 200 responses with valid JSON and HTTP 400 for malformed input.
+  - Note on browser visual inspection: Automated integration tests confirmed backend parsing, API responses, and frontend bundle generation; interactive browser testing was not performed automatically.

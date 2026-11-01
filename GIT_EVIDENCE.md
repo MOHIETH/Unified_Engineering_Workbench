@@ -23,6 +23,7 @@ This document tracks version control milestones, commit history, and repository 
 | **Frontend Log**  | `47ee534` | `docs: update AI usage log and git evidence with frontend verification` | Record frontend setup and dev server integration test. |
 | **Task B: STL**   | `d6f411c` | `feat(geometry): implement ASCII STL parser in C++ and Three.js 3D viewer` | Add C++ ASCII STL parser with validation, /api/geometry/stl endpoint, Three.js 3D viewer, unit tests, and sample cube. |
 | **UI Redesign**   | `4beae87` | `feat(ui): redesign to light theme with blue-lavender palette` | Replace dark slate theme with light palette (App.css, App.jsx, GeometryViewer.jsx); add sidebar brand block, module icons, updated header layout, responsive sidebar. |
+| **Task B Part 2: CSV** | `6e03959` | `feat(thermal): implement 3D temperature point-cloud CSV parser, API endpoint, and Three.js viewer` | Add C++ CSV parser with strict header and node validation, POST /api/geometry/temperature-csv endpoint, 15 unit tests, synthetic 125-node thermal dataset, Three.js point-cloud viewer with cool-to-hot colormap, click inspection, and responsive layout. |
 
 ---
 
