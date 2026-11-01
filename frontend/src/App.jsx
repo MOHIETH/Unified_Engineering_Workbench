@@ -2,12 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { checkBackendHealth } from './services/api';
 import GeometryViewer from './components/GeometryViewer';
 import TemperatureViewer from './components/TemperatureViewer';
+import ThermalAnalysis from './components/ThermalAnalysis';
 import './styles/App.css';
 
 // Nav icons using plain Unicode characters — no extra library needed
 const SECTIONS = [
   { id: 'geometry',    label: 'Geometry',        icon: '⬡', desc: 'CAD & 3D ASCII STL geometry visualization, inspection, and validation.' },
-  { id: 'thermal',     label: 'Thermal Analysis', icon: '🌡', desc: 'Temperature point-cloud inspection and C++ thermal analysis.' },
+  { id: 'thermal',     label: 'Thermal Analysis', icon: '🌡', desc: '1D steady-state thermal FEM solver, analytical validation, and mesh convergence.' },
   { id: 'performance', label: 'Performance',      icon: '⚡', desc: 'Multi-threaded solver profiling, concurrency metrics, and speedup analysis.' },
   { id: 'hardware',    label: 'Hardware',         icon: '🖥', desc: 'Hardware capability detection, CPU thread pools, and cache optimization.' },
   { id: 'neural_net',  label: 'Neural Network',   icon: '◎', desc: 'Surrogate physics models and AI-assisted thermal prediction.' },
@@ -215,13 +216,7 @@ export default function App() {
 
           {activeSection === 'thermal' && (
             <section className="card">
-              <div style={{ marginBottom: '1.25rem' }}>
-                <h3 className="card-title">Temperature Field & Point Cloud Inspection</h3>
-                <p className="card-description" style={{ marginBottom: 0 }}>
-                  Inspect spatial temperature distributions parsed and validated in real time by the C++17 backend.
-                </p>
-              </div>
-              <TemperatureViewer />
+              <ThermalAnalysis />
             </section>
           )}
 

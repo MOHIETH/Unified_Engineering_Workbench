@@ -16,7 +16,6 @@ export async function checkBackendHealth() {
   const startTime = performance.now();
 
   try {
-    // Attempt standard endpoint (works through Vite proxy or relative routing)
     let response;
     try {
       response = await fetch(`${API_BASE}/health`, {
@@ -80,7 +79,6 @@ export async function uploadStlGeometry(stlContent) {
         body: stlContent,
       });
     } catch {
-      // Direct localhost fallback if proxy is inactive
       response = await fetch(`${DIRECT_BACKEND_URL}/geometry/stl`, {
         method: 'POST',
         headers: {
@@ -131,7 +129,6 @@ export async function uploadTemperatureCsv(csvContent) {
         body: csvContent,
       });
     } catch {
-      // Direct localhost fallback if proxy is inactive
       response = await fetch(`${DIRECT_BACKEND_URL}/geometry/temperature-csv`, {
         method: 'POST',
         headers: {
@@ -139,6 +136,58 @@ export async function uploadTemperatureCsv(csvContent) {
           'Accept': 'application/json',
         },
         body: csvContent,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Executes the 1D steady-state thermal FEM solver on the C++ backend.
+ * @param {object} [params] - Optional physical parameters (length, area, conductivity, heat_generation, t_left, t_right, elements).
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function solveThermalFem(params = {}) {
+  try {
+    let response;
+    const bodyStr = JSON.stringify(params);
+
+    try {
+      response = await fetch(`${API_BASE}/thermal/solve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/thermal/solve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
       });
     }
 

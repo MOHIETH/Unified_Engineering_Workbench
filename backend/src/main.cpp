@@ -7,6 +7,7 @@
 #include "httplib.hpp"
 #include "stl_parser.hpp"
 #include "csv_parser.hpp"
+#include "thermal_fem.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -134,6 +135,67 @@ int main(int argc, char* argv[]) {
     });
 
     std::cout << "[Backend] Registered endpoint: POST /api/geometry/temperature-csv" << std::endl;
+
+    // 1D Steady-State Thermal FEM Solver Endpoint: POST /api/thermal/solve
+    g_server->Post("/api/thermal/solve", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/thermal/solve (" << req.body.size() << " bytes)" << std::endl;
+
+        workbench::thermal_fem::ThermalParameters params;
+        std::string parse_err;
+
+        // Parse optional JSON body (defaults apply if body is empty or `{}`)
+        if (!req.body.empty()) {
+            if (!workbench::thermal_fem::parse_config_json(req.body, params, parse_err)) {
+                std::cout << "[Backend] Thermal config JSON parse error: " << parse_err << std::endl;
+                res.status = 400;
+                std::string escaped_err;
+                for (char c : parse_err) {
+                    if (c == '"') escaped_err += "\\\"";
+                    else if (c == '\\') escaped_err += "\\\\";
+                    else if (c == '\n') escaped_err += "\\n";
+                    else if (c == '\r') escaped_err += "\\r";
+                    else escaped_err += c;
+                }
+                res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+                return;
+            }
+        }
+
+        // Validate physical parameters
+        std::string param_err = workbench::thermal_fem::validate_parameters(params);
+        if (!param_err.empty()) {
+            std::cout << "[Backend] Thermal parameter validation error: " << param_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : param_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else if (c == '\n') escaped_err += "\\n";
+                else if (c == '\r') escaped_err += "\\r";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        // Execute 1D FEM solver and convergence study
+        auto result = workbench::thermal_fem::solve_thermal_problem(params);
+        if (result.success) {
+            std::cout << "[Backend] Successfully solved 1D thermal FEM (mesh=" 
+                      << result.selected_solution.element_count << " elements, max_err="
+                      << result.selected_solution.max_absolute_error_C << " °C)" << std::endl;
+            std::string json_response = workbench::thermal_fem::solver_result_to_json(result);
+            res.status = 200;
+            res.set_content(json_response, "application/json");
+        } else {
+            std::cout << "[Backend] Solver execution error: " << result.error_message << std::endl;
+            res.status = 500;
+            std::string json_response = workbench::thermal_fem::solver_result_to_json(result);
+            res.set_content(json_response, "application/json");
+        }
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/thermal/solve" << std::endl;
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
 

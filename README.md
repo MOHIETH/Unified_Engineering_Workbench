@@ -35,12 +35,14 @@ UnifiedEngineeringWorkbench/
 │   ├── vite.config.js          # Vite build config with backend API proxy (/api -> :8080)
 │   ├── index.html              # HTML shell
 │   ├── public/                 # Static assets
-│   │   └── data/               # Public test sample assets
+│   │   └── data/               # Public test sample assets (STL cube & temperature CSV)
 │   └── src/
 │       ├── main.jsx            # React root mount point
 │       ├── App.jsx             # Top-level engineering dashboard UI
 │       ├── components/
-│       │   └── GeometryViewer.jsx # Three.js interactive 3D CAD/STL viewer
+│       │   ├── GeometryViewer.jsx   # Three.js interactive 3D CAD/STL viewer
+│       │   ├── TemperatureViewer.jsx# Three.js 3D temperature point-cloud viewer
+│       │   └── ThermalAnalysis.jsx  # 1D Thermal FEM dashboard with SVG charts
 │       ├── styles/
 │       │   └── App.css         # Modern engineering dashboard styling
 │       └── services/
@@ -51,16 +53,19 @@ UnifiedEngineeringWorkbench/
 │   ├── include/
 │   │   ├── httplib.hpp         # Lightweight C++17 HTTP server (MIT License)
 │   │   ├── stl_parser.hpp      # ASCII STL parser and geometry validator header
-│   │   └── csv_parser.hpp      # Temperature point-cloud CSV parser header
+│   │   ├── csv_parser.hpp      # Temperature point-cloud CSV parser header
+│   │   └── thermal_fem.hpp     # 1D Thermal FEM solver & analytical benchmark header
 │   ├── src/
 │   │   ├── main.cpp            # Backend entry point and REST API routes
 │   │   ├── stl_parser.cpp      # Strict ASCII STL parser implementation
-│   │   └── csv_parser.cpp      # Strict Temperature CSV parser implementation
+│   │   ├── csv_parser.cpp      # Strict Temperature CSV parser implementation
+│   │   └── thermal_fem.cpp     # 1D Thermal FEM solver implementation (Gaussian elimination)
 │   └── tests/
 │       ├── CMakeLists.txt      # Test build configuration
 │       ├── test_health.cpp     # Backend health endpoint unit test
 │       ├── test_stl_parser.cpp # Automated test suite for STL validation
-│       └── test_csv_parser.cpp # Automated test suite for CSV validation (15 tests)
+│       ├── test_csv_parser.cpp # Automated test suite for CSV validation (15 tests)
+│       └── test_thermal_fem.cpp# Automated test suite for Thermal FEM (13 tests)
 │
 ├── data/                       # Input datasets and validation benchmarks
 │   ├── input/                  # Example problem definitions
@@ -164,7 +169,53 @@ The workbench provides two interactive 3D inspection viewers under the **Geometr
 
 ---
 
-## 5. REST API Specification
+## 5. 1D Steady-State Thermal FEM Solver (Task C)
+
+Under **Thermal Analysis**, the workbench provides a complete, analytically verified 1D steady-state finite element solver:
+
+### Physical Problem
+- **Governing Equation:**
+  $$\frac{d}{dx}\left(k A \frac{dT}{dx}\right) + q A = 0 \iff -k \frac{d^2T}{dx^2} = q$$
+- **Parameters:**
+  - Length $L = 1.0\text{ m}$
+  - Cross-sectional Area $A = 1.0 \times 10^{-4}\text{ m}^2$
+  - Thermal Conductivity $k = 10.0\text{ W/(m}\cdot\text{K)}$
+  - Volumetric Heat Generation $q = 10000.0\text{ W/m}^3$
+  - Left Boundary Temperature $T(0) = 100.0^\circ\text{C}$
+  - Right Boundary Temperature $T(L) = 20.0^\circ\text{C}$
+
+### Finite Element Formulation
+- **Elements:** Uniform two-node linear elements ($N_e$ elements, $N = N_e + 1$ nodes).
+- **Element Stiffness Matrix:**
+  $$K^e = \frac{k A}{h} \begin{bmatrix} 1 & -1 \\ -1 & 1 \end{bmatrix}$$
+- **Element Heat Generation Load Vector:**
+  $$F^e = \frac{q A h}{2} \begin{bmatrix} 1 \\ 1 \end{bmatrix}$$
+- **Linear Solver:** Gaussian elimination with partial pivoting (dense $N \times N$, zero external libraries).
+- **Exact Analytical Benchmark Solution:**
+  $$T(x) = 100 - 80\frac{x}{L} + \frac{q}{2k} x (L - x) = 100 - 80x + 500x(1-x)$$
+  Peak temperature occurs at $x = 0.42\text{ m}$ with $T_{\text{max}} = 188.2^\circ\text{C}$.
+
+### Mesh Convergence Verification
+Because linear shape functions model linear variation exactly, nodal values are superconvergent. The maximum absolute midpoint error is strictly:
+$$\Delta T_{\text{mid}} = \frac{q}{8k} h^2 = 125 \cdot h^2$$
+As mesh resolution doubles, the midpoint error decreases by a factor of exactly $4.00$, confirming second-order quadratic convergence ($O(h^2)$):
+
+| Mesh Elements ($N_e$) | Node Count ($N$) | Element Length $h$ (m) | Max Midpoint Error ($^\circ\text{C}$) | Error Ratio ($E_{k-1}/E_k$) | Observed Order ($p$) |
+| :---: | :---: | :---: | :---: | :---: | :---: |
+| **10** | 11 | 0.1000 | 1.25000000 | — | — |
+| **20** | 21 | 0.0500 | 0.31250000 | 4.000 | 2.000 |
+| **40** | 41 | 0.0250 | 0.07812500 | 4.000 | 2.000 |
+| **80** | 81 | 0.0125 | 0.01953125 | 4.000 | 2.000 |
+
+### Interactive Frontend Features
+- **Physical Controls:** Live parameter inputs with validation.
+- **Mesh Selector:** Fast switching between 10, 20, 40, and 80 elements.
+- **Interactive SVG Charts:** Dual visual charts comparing FEM vs. analytical profiles, with hover tooltips and convergence plots.
+- **CSV Export:** One-click download of all computed nodal values and midpoint errors.
+
+---
+
+## 6. REST API Specification
 
 ### 1. `GET /api/health`
 Health check and engine status.
@@ -182,44 +233,46 @@ Health check and engine status.
 ### 2. `POST /api/geometry/stl`
 Parses and validates an ASCII STL file in C++.
 - **Request:** Raw ASCII STL file content (`Content-Type: text/plain`).
-- **Maximum File Size:** 20 MB (enforced by parser and server).
-- **Success Response (HTTP 200):**
-  ```json
-  {
-    "status": "ok",
-    "format": "ASCII STL",
-    "name": "sample_cube",
-    "triangle_count": 12,
-    "bounding_box": {
-      "min": [-5.0, -5.0, -5.0],
-      "max": [5.0, 5.0, 5.0],
-      "size": [10.0, 10.0, 10.0],
-      "center": [0.0, 0.0, 0.0]
-    },
-    "vertices": [-5.0, -5.0, 5.0, ...],
-    "normals": [0.0, 0.0, 1.0, ...]
-  }
-  ```
+- **Maximum File Size:** 20 MB.
 
 ### 3. `POST /api/geometry/temperature-csv`
 Parses and validates a temperature point-cloud CSV in C++.
 - **Request:** Raw CSV file content (`Content-Type: text/plain`).
 - **Maximum File Size:** 10 MB | **Maximum Nodes:** 50,000.
+
+### 4. `POST /api/thermal/solve`
+Solves the 1D steady-state thermal FE problem and generates the convergence study in C++.
+- **Request:** Optional JSON configuration object (`Content-Type: application/json`):
+  ```json
+  {
+    "length": 1.0,
+    "area": 0.0001,
+    "conductivity": 10.0,
+    "heat_generation": 10000.0,
+    "t_left": 100.0,
+    "t_right": 20.0,
+    "elements": 40
+  }
+  ```
+  *(Omit body or pass `{}` to solve standard benchmark parameters)*
 - **Success Response (HTTP 200):**
   ```json
   {
     "status": "ok",
-    "format": "Temperature CSV",
-    "node_count": 125,
-    "bounds": {
-      "min_x": 0.0, "max_x": 1.0,
-      "min_y": 0.0, "max_y": 1.0,
-      "min_z": 0.0, "max_z": 1.0,
-      "min_temp": 20.0, "max_temp": 100.0
+    "parameters": { ... },
+    "selected_mesh": {
+      "element_count": 40,
+      "node_count": 41,
+      "element_length_m": 0.025,
+      "max_absolute_error_C": 0.078125,
+      "nodes": [ ... ],
+      "midpoints": [ ... ]
     },
-    "nodes": [
-      {"node_id": 1, "x": 0.0, "y": 0.0, "z": 0.0, "temperature": 20.0},
-      ...
+    "convergence": [
+      {"elements": 10, "nodes": 11, "h_m": 0.1, "max_error_C": 1.25, "convergence_rate": null},
+      {"elements": 20, "nodes": 21, "h_m": 0.05, "max_error_C": 0.3125, "convergence_rate": 2.0},
+      {"elements": 40, "nodes": 41, "h_m": 0.025, "max_error_C": 0.078125, "convergence_rate": 2.0},
+      {"elements": 80, "nodes": 81, "h_m": 0.0125, "max_error_C": 0.01953125, "convergence_rate": 2.0}
     ]
   }
   ```
@@ -227,13 +280,13 @@ Parses and validates a temperature point-cloud CSV in C++.
   ```json
   {
     "status": "error",
-    "error": "CSV header column 4 mismatch: expected 'z_m', got 'temperature_C'. Header columns must appear in exact order: node_id,x_m,y_m,z_m,temperature_C."
+    "error": "Invalid parameter: Thermal conductivity k must be a positive finite number (got -10.000000 W/(m K))."
   }
   ```
 
 ---
 
-## 6. Current Limitations
-1. **ASCII Formats Only:** Binary STL and binary CSV variants are deliberately rejected with descriptive error messages.
-2. **STL Physical Units:** STL files do not encode physical units; dimensions are unitless until configured in downstream simulation settings.
-3. **Task C Roadmap:** Finite-difference numerical thermal solvers and multi-threaded solver performance metrics are scheduled for implementation in Task C.
+## 7. Current Limitations & Roadmap
+1. **ASCII Formats Only:** Only plain text ASCII STL and CSV files are accepted.
+2. **1D Conduction Only:** Thermal FEM currently supports 1D steady-state conduction in uniform cross-sections.
+3. **Pending Tasks:** Multi-threaded solver performance metrics (Task D), hardware optimization (Task E), and neural network surrogates (Task F) will be integrated in subsequent milestones.

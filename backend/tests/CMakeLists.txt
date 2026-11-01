@@ -47,3 +47,19 @@ if(WIN32)
 endif()
 
 add_test(NAME CsvParserTest COMMAND test_csv_parser)
+
+# 1D Thermal FEM Solver test
+add_executable(test_thermal_fem
+    test_thermal_fem.cpp
+    ../src/thermal_fem.cpp
+)
+
+target_include_directories(test_thermal_fem PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_thermal_fem PRIVATE ws2_32)
+endif()
+
+add_test(NAME ThermalFemTest COMMAND test_thermal_fem)
