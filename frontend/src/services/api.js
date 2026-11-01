@@ -112,3 +112,54 @@ export async function uploadStlGeometry(stlContent) {
     };
   }
 }
+
+/**
+ * Uploads a temperature point-cloud CSV file to the C++ backend for parsing and validation.
+ * @param {string} csvContent - The raw text content of the CSV file.
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function uploadTemperatureCsv(csvContent) {
+  try {
+    let response;
+    try {
+      response = await fetch(`${API_BASE}/geometry/temperature-csv`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain',
+          'Accept': 'application/json',
+        },
+        body: csvContent,
+      });
+    } catch {
+      // Direct localhost fallback if proxy is inactive
+      response = await fetch(`${DIRECT_BACKEND_URL}/geometry/temperature-csv`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain',
+          'Accept': 'application/json',
+        },
+        body: csvContent,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}

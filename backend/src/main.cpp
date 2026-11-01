@@ -6,6 +6,7 @@
 
 #include "httplib.hpp"
 #include "stl_parser.hpp"
+#include "csv_parser.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -93,6 +94,46 @@ int main(int argc, char* argv[]) {
     });
 
     std::cout << "[Backend] Registered endpoint: POST /api/geometry/stl" << std::endl;
+
+    // Temperature CSV Parsing Endpoint: POST /api/geometry/temperature-csv
+    g_server->Post("/api/geometry/temperature-csv", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/geometry/temperature-csv ("
+                  << req.body.size() << " bytes)" << std::endl;
+
+        if (req.body.empty()) {
+            res.status = 400;
+            res.set_content(
+                "{\"status\":\"error\",\"error\":\"Empty request body. Please upload a CSV file.\"}",
+                "application/json");
+            return;
+        }
+
+        auto parse_res = workbench::thermal::parse_temperature_csv(req.body);
+        if (parse_res.success) {
+            std::cout << "[Backend] Parsed temperature CSV with "
+                      << parse_res.node_count << " nodes" << std::endl;
+            std::string json_response = workbench::thermal::csv_to_json(parse_res);
+            res.status = 200;
+            res.set_content(json_response, "application/json");
+        } else {
+            std::cout << "[Backend] CSV parse validation failed: " << parse_res.error << std::endl;
+            res.status = 400;
+            // Escape error string for JSON
+            std::string escaped_err;
+            for (char c : parse_res.error) {
+                if (c == '"')  escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else if (c == '\n') escaped_err += "\\n";
+                else if (c == '\r') escaped_err += "\\r";
+                else escaped_err += c;
+            }
+            res.set_content(
+                "{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}",
+                "application/json");
+        }
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/geometry/temperature-csv" << std::endl;
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
 

@@ -31,3 +31,19 @@ if(WIN32)
 endif()
 
 add_test(NAME StlParserTest COMMAND test_stl_parser)
+
+# Temperature CSV Parser test
+add_executable(test_csv_parser
+    test_csv_parser.cpp
+    ../src/csv_parser.cpp
+)
+
+target_include_directories(test_csv_parser PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_csv_parser PRIVATE ws2_32)
+endif()
+
+add_test(NAME CsvParserTest COMMAND test_csv_parser)

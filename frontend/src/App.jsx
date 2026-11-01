@@ -1,12 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { checkBackendHealth } from './services/api';
 import GeometryViewer from './components/GeometryViewer';
+import TemperatureViewer from './components/TemperatureViewer';
 import './styles/App.css';
 
 // Nav icons using plain Unicode characters — no extra library needed
 const SECTIONS = [
   { id: 'geometry',    label: 'Geometry',        icon: '⬡', desc: 'CAD & 3D ASCII STL geometry visualization, inspection, and validation.' },
-  { id: 'thermal',     label: 'Thermal Analysis', icon: '🌡', desc: 'C++ steady-state and transient finite-difference thermal solvers.' },
+  { id: 'thermal',     label: 'Thermal Analysis', icon: '🌡', desc: 'Temperature point-cloud inspection and C++ thermal analysis.' },
   { id: 'performance', label: 'Performance',      icon: '⚡', desc: 'Multi-threaded solver profiling, concurrency metrics, and speedup analysis.' },
   { id: 'hardware',    label: 'Hardware',         icon: '🖥', desc: 'Hardware capability detection, CPU thread pools, and cache optimization.' },
   { id: 'neural_net',  label: 'Neural Network',   icon: '◎', desc: 'Surrogate physics models and AI-assisted thermal prediction.' },
@@ -14,6 +15,7 @@ const SECTIONS = [
 
 export default function App() {
   const [activeSection, setActiveSection] = useState('geometry');
+  const [geometrySubTab, setGeometrySubTab] = useState('stl'); // 'stl' | 'temperature'
   const [connectionStatus, setConnectionStatus] = useState('loading'); // 'loading' | 'online' | 'offline'
   const [healthData, setHealthData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
@@ -182,11 +184,48 @@ export default function App() {
           </section>
 
           {/* Module-Specific Content */}
-          {activeSection === 'geometry' ? (
+          {activeSection === 'geometry' && (
             <section className="card">
-              <GeometryViewer />
+              {/* Task B Part 1 vs Part 2 Sub-Tab Toggle */}
+              <div style={{
+                display: 'flex',
+                gap: '0.6rem',
+                marginBottom: '1.25rem',
+                paddingBottom: '0.85rem',
+                borderBottom: '1px solid var(--border-color)',
+                flexWrap: 'wrap',
+              }}>
+                <button
+                  className={geometrySubTab === 'stl' ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => setGeometrySubTab('stl')}
+                >
+                  ⬡ 3D ASCII STL Surface Mesh
+                </button>
+                <button
+                  className={geometrySubTab === 'temperature' ? 'btn-primary' : 'btn-secondary'}
+                  onClick={() => setGeometrySubTab('temperature')}
+                >
+                  🌡 3D Temperature Point Cloud (CSV)
+                </button>
+              </div>
+
+              {geometrySubTab === 'stl' ? <GeometryViewer /> : <TemperatureViewer />}
             </section>
-          ) : (
+          )}
+
+          {activeSection === 'thermal' && (
+            <section className="card">
+              <div style={{ marginBottom: '1.25rem' }}>
+                <h3 className="card-title">Temperature Field & Point Cloud Inspection</h3>
+                <p className="card-description" style={{ marginBottom: 0 }}>
+                  Inspect spatial temperature distributions parsed and validated in real time by the C++17 backend.
+                </p>
+              </div>
+              <TemperatureViewer />
+            </section>
+          )}
+
+          {activeSection !== 'geometry' && activeSection !== 'thermal' && (
             <section className="card">
               <h3 className="card-title">{activeMeta.label} Simulation</h3>
               <div className="alert alert-info">
