@@ -36,3 +36,21 @@ This log documents all interactions with AI development assistants (Antigravity 
 - **Human Verification:**
   - Verified compilation of C++ backend and tests against GCC 16.2.0 on Windows UCRT64.
   - Verified no fake simulation results were created.
+
+---
+
+## Log Entry 3: Foundation Verification & Build Tooling Validation
+- **Date / Time:** 2026-11-01 20:41:00 IST
+- **AI Tool:** Antigravity (Google DeepMind)
+- **User Prompt:** Verify CMake configuration with MinGW Makefiles, compile backend and tests, run CTest, verify HTTP server loopback binding and JSON response, and review dependency provenance of `httplib.hpp`.
+- **AI Action:**
+  - Inspected existing `CMakeLists.txt` files and identified that `enable_testing()` was missing at the root level, which prevented `ctest --test-dir build` from locating tests from the root directory. Added `enable_testing()` to root `CMakeLists.txt`.
+  - Configured project using `cmake -S . -B build -G "MinGW Makefiles"`.
+  - Built backend targets using `cmake --build build` (100% success).
+  - Executed tests using `ctest --test-dir build --output-on-failure` (100% pass: `HealthCheckTest`).
+  - Tested running the compiled `workbench_backend.exe` on port 8080 and verified HTTP response format and valid JSON via `curl` and `Invoke-RestMethod`.
+  - Verified network socket binds strictly to `127.0.0.1:8080`.
+  - Inspected `backend/include/httplib.hpp` and confirmed its true provenance: a custom in-house C++17 single-header HTTP server implementing an httplib-like interface using native Winsock2, not the upstream `yhirose/cpp-httplib`.
+- **Verification:**
+  - CTest passed 1/1 tests (100%).
+  - JSON payload verified with all required fields.

@@ -16,6 +16,8 @@ This document tracks version control milestones, commit history, and repository 
 | Milestone | Commit Hash | Message / Summary | Scope |
 | :--- | :--- | :--- | :--- |
 | **Foundation** | `46a816e` | `feat(core): scaffold project foundation, C++17 backend, and React dashboard` | Scaffold project structure, CMake config, C++ HTTP health endpoint, React UI dashboard with connection status, tests, and documentation. |
+| **Documentation** | `f04bf1b` | `docs(git): record initial foundation milestone commit hash` | Update GIT_EVIDENCE.md with root commit hash. |
+| **Build Fix** | `71c0e20` | `fix(cmake): add enable_testing() to root CMakeLists for ctest discovery` | Enable CTest test discovery from the root build folder. |
 
 ---
 
