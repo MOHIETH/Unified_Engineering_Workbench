@@ -31,7 +31,7 @@ export default function GeometryViewer() {
 
     // 1. Scene
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x0f172a); // Dark engineering slate
+    scene.background = new THREE.Color(0xF7F9FC); // Light background to match UI theme
     sceneRef.current = scene;
 
     // 2. Camera
@@ -56,19 +56,19 @@ export default function GeometryViewer() {
     controlsRef.current = controls;
 
     // 5. Lighting
-    const ambientLight = new THREE.AmbientLight(0xffffff, 0.65);
+    const ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
     scene.add(ambientLight);
 
-    const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.85);
+    const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.0);
     dirLight1.position.set(50, 80, 50);
     scene.add(dirLight1);
 
-    const dirLight2 = new THREE.DirectionalLight(0x38bdf8, 0.45);
+    const dirLight2 = new THREE.DirectionalLight(0x8AABFF, 0.35);
     dirLight2.position.set(-50, -30, -50);
     scene.add(dirLight2);
 
     // 6. Helpers: Ground Grid & Orientation Axes
-    const gridHelper = new THREE.GridHelper(50, 20, 0x38bdf8, 0x334155);
+    const gridHelper = new THREE.GridHelper(50, 20, 0xC8D4E8, 0xE5EAF2);
     gridHelper.position.y = -0.01;
     scene.add(gridHelper);
 
@@ -202,9 +202,9 @@ export default function GeometryViewer() {
 
     // CAD Shading Material
     const material = new THREE.MeshStandardMaterial({
-      color: 0x38bdf8,
-      metalness: 0.15,
-      roughness: 0.4,
+      color: 0x528BFF,  // Primary blue — visible on light background
+      metalness: 0.1,
+      roughness: 0.5,
       wireframe: wireframeMode,
       side: THREE.DoubleSide,
     });
@@ -216,7 +216,7 @@ export default function GeometryViewer() {
     // Feature Edges Overlay
     try {
       const edges = new THREE.EdgesGeometry(geometry, 28); // 28 deg threshold
-      const lineMaterial = new THREE.LineBasicMaterial({ color: 0x0284c7, linewidth: 1 });
+      const lineMaterial = new THREE.LineBasicMaterial({ color: 0x202B45, linewidth: 1 });
       const edgeLines = new THREE.LineSegments(edges, lineMaterial);
       edgeLines.visible = !wireframeMode;
       scene.add(edgeLines);
@@ -400,7 +400,7 @@ endsolid sample_cube`;
         alignItems: 'center',
         justifyContent: 'space-between',
         gap: '0.75rem',
-        backgroundColor: 'var(--bg-primary)',
+        backgroundColor: 'var(--bg-app)',
         padding: '0.85rem 1rem',
         borderRadius: '6px',
         border: '1px solid var(--border-color)',
@@ -418,8 +418,7 @@ endsolid sample_cube`;
           </label>
 
           <button
-            className="btn-primary"
-            style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-main)' }}
+            className="btn-secondary"
             onClick={handleLoadSampleCube}
             disabled={isLoading}
           >
@@ -428,8 +427,7 @@ endsolid sample_cube`;
 
           {modelMeta && (
             <button
-              className="btn-primary"
-              style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-main)' }}
+              className="btn-secondary"
               onClick={handleResetView}
             >
               Reset View
@@ -437,7 +435,7 @@ endsolid sample_cube`;
           )}
 
           {modelMeta && (
-            <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-muted)', cursor: 'pointer' }}>
+            <label style={{ display: 'flex', alignItems: 'center', gap: '0.4rem', fontSize: '0.85rem', color: 'var(--text-secondary)', cursor: 'pointer' }}>
               <input
                 type="checkbox"
                 checked={wireframeMode}
@@ -449,8 +447,8 @@ endsolid sample_cube`;
         </div>
 
         {fileName && (
-          <div style={{ fontSize: '0.85rem', color: 'var(--text-muted)' }}>
-            Selected: <strong style={{ color: 'var(--text-main)' }}>{fileName}</strong>
+          <div style={{ fontSize: '0.85rem', color: 'var(--text-secondary)' }}>
+            Selected: <strong style={{ color: 'var(--text-heading)' }}>{fileName}</strong>
           </div>
         )}
       </div>
@@ -469,7 +467,7 @@ endsolid sample_cube`;
       )}
 
       {successMessage && (
-        <div className="alert alert-info" style={{ borderColor: 'rgba(34, 197, 94, 0.4)', backgroundColor: 'rgba(34, 197, 94, 0.1)', color: '#86efac' }}>
+        <div className="alert alert-info" style={{ borderColor: 'rgba(22, 163, 106, 0.35)', backgroundColor: 'rgba(22, 163, 106, 0.08)', color: 'var(--color-success)' }}>
           <strong>Success:</strong> {successMessage}
         </div>
       )}
@@ -482,20 +480,20 @@ endsolid sample_cube`;
         borderRadius: '8px',
         overflow: 'hidden',
         border: '1px solid var(--border-color)',
-        backgroundColor: '#0f172a',
+        backgroundColor: '#F7F9FC',
       }}>
-        <div ref={mountRef} style={{ width: '100%', height: '100%' }} />
+        <div ref={mountRef} style={{ width: '100%', height: '100%', background: '#F7F9FC' }} />
 
         {/* Viewport Overlay Controls Guide */}
         <div style={{
           position: 'absolute',
           bottom: '10px',
           left: '10px',
-          backgroundColor: 'rgba(15, 23, 42, 0.85)',
+          backgroundColor: 'rgba(255, 255, 255, 0.88)',
           padding: '0.4rem 0.75rem',
           borderRadius: '4px',
           fontSize: '0.75rem',
-          color: 'var(--text-muted)',
+          color: 'var(--text-secondary)',
           pointerEvents: 'none',
           border: '1px solid var(--border-color)',
         }}>
@@ -509,11 +507,11 @@ endsolid sample_cube`;
             left: '50%',
             transform: 'translate(-50%, -50%)',
             textAlign: 'center',
-            color: 'var(--text-muted)',
+            color: 'var(--text-secondary)',
             pointerEvents: 'none',
           }}>
             <div style={{ fontSize: '1.75rem', marginBottom: '0.5rem' }}>📐</div>
-            <div style={{ fontSize: '0.95rem', fontWeight: 600 }}>No 3D Geometry Loaded</div>
+            <div style={{ fontSize: '0.95rem', fontWeight: 600, color: 'var(--text-heading)' }}>No 3D Geometry Loaded</div>
             <div style={{ fontSize: '0.8rem', marginTop: '0.25rem' }}>Select an ASCII STL file or click "Load Sample Cube"</div>
           </div>
         )}
