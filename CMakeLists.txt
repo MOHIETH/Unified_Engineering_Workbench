@@ -13,5 +13,8 @@ else()
     add_compile_options(-Wall -Wextra -pedantic)
 endif()
 
+# Enable testing from root build directory
+enable_testing()
+
 # Backend C++ Engine
 add_subdirectory(backend)
