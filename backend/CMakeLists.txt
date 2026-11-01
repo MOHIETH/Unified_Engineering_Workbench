@@ -1,0 +1,21 @@
+# Backend CMakeLists.txt
+cmake_minimum_required(VERSION 3.20)
+
+# Backend executable
+add_executable(workbench_backend
+    src/main.cpp
+)
+
+# Header include paths
+target_include_directories(workbench_backend PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/include
+)
+
+# Link Windows Socket library for networking
+if(WIN32)
+    target_link_libraries(workbench_backend PRIVATE ws2_32)
+endif()
+
+# Build automated tests
+enable_testing()
+add_subdirectory(tests)
