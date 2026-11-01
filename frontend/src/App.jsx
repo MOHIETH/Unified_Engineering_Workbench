@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { checkBackendHealth } from './services/api';
+import GeometryViewer from './components/GeometryViewer';
 import './styles/App.css';
 
 const SECTIONS = [
-  { id: 'geometry', label: 'Geometry', desc: 'CAD & 2D/3D Domain discretization and mesh setup.' },
+  { id: 'geometry', label: 'Geometry', desc: 'CAD & 3D ASCII STL geometry visualization, inspection, and validation.' },
   { id: 'thermal', label: 'Thermal Analysis', desc: 'C++ steady-state and transient finite-difference thermal solvers.' },
   { id: 'performance', label: 'Performance', desc: 'Multi-threaded solver profiling, concurrency metrics, and speedup analysis.' },
   { id: 'hardware', label: 'Hardware', desc: 'Hardware capability detection, CPU thread pools, and cache optimization.' },
@@ -11,11 +12,12 @@ const SECTIONS = [
 ];
 
 export default function App() {
-  const [activeSection, setActiveSection] = useState('thermal');
+  const [activeSection, setActiveSection] = useState('geometry');
   const [connectionStatus, setConnectionStatus] = useState('loading'); // 'loading' | 'online' | 'offline'
   const [healthData, setHealthData] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isChecking, setIsChecking] = useState(false);
+  const [showDiagnostics, setShowDiagnostics] = useState(false);
 
   // Health check function
   const handleCheckConnection = async () => {
@@ -93,78 +95,77 @@ export default function App() {
 
         {/* Content View */}
         <main className="workbench-content">
-          {/* Backend Health Diagnostics Card */}
+          {/* Active Module View */}
           <section className="card">
-            <h2 className="card-title">Backend Connection Status</h2>
-            <p className="card-description">
-              The React frontend communicates with the native C++17 core engine via a local REST API endpoint (<code>GET /api/health</code>).
-            </p>
-
-            {connectionStatus === 'online' && healthData?.data && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '0.5rem', flexWrap: 'wrap', gap: '0.5rem' }}>
               <div>
-                <div className="diagnostic-grid">
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">Service</div>
-                    <div className="diagnostic-value">{healthData.data.service}</div>
-                  </div>
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">Engine Version</div>
-                    <div className="diagnostic-value">v{healthData.data.version}</div>
-                  </div>
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">C++ Standard</div>
-                    <div className="diagnostic-value">C++{healthData.data.cpp_standard}</div>
-                  </div>
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">Compiler</div>
-                    <div className="diagnostic-value">{healthData.data.compiler}</div>
-                  </div>
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">Latency</div>
-                    <div className="diagnostic-value">{healthData.latencyMs} ms</div>
-                  </div>
-                  <div className="diagnostic-item">
-                    <div className="diagnostic-label">Last Synchronized</div>
-                    <div className="diagnostic-value">{healthData.checkedAt}</div>
-                  </div>
-                </div>
-
-                <div className="alert alert-info">
-                  <strong>Status OK:</strong> C++17 computational core is reachable and ready to receive engineering simulation workloads.
-                </div>
+                <h2 className="card-title" style={{ marginBottom: '0.2rem' }}>{activeMeta.label} Module</h2>
+                <p className="card-description" style={{ marginBottom: 0 }}>{activeMeta.desc}</p>
               </div>
-            )}
 
-            {connectionStatus === 'offline' && (
-              <div className="alert alert-error">
-                <strong>Connection Error:</strong> {errorMessage}
-                <div className="instructions-list">
-                  <p>To start the C++ backend manually:</p>
-                  <ol style={{ marginTop: '0.25rem', paddingLeft: '1.2rem' }}>
-                    <li>Open a terminal in the project directory.</li>
-                    <li>Compile: <code>g++ -std=c++17 backend/src/main.cpp -Ibackend/include -lws2_32 -o backend/workbench_backend.exe</code></li>
-                    <li>Run: <code>.\backend\workbench_backend.exe</code></li>
-                    <li>Click <strong>Check Connection</strong> above to retry.</li>
-                  </ol>
-                </div>
-              </div>
-            )}
-
-            {connectionStatus === 'loading' && (
-              <div className="alert alert-info">
-                Probing C++ backend at <code>http://127.0.0.1:8080/api/health</code>...
-              </div>
-            )}
-          </section>
-
-          {/* Active Module Placeholder */}
-          <section className="card">
-            <h2 className="card-title">{activeMeta.label} Module</h2>
-            <p className="card-description">{activeMeta.desc}</p>
-            <div className="alert alert-info">
-              <strong>Module Status:</strong> Architectural foundation initialized. Numerical computation, domain discretization, and solver algorithms will be implemented in subsequent phases as specified by assignment milestones.
+              <button
+                className="btn-primary"
+                style={{ backgroundColor: 'var(--bg-tertiary)', color: 'var(--text-main)', fontSize: '0.78rem', padding: '0.35rem 0.75rem' }}
+                onClick={() => setShowDiagnostics(!showDiagnostics)}
+              >
+                {showDiagnostics ? '▲ Hide Engine Diagnostics' : '▼ Show Engine Diagnostics'}
+              </button>
             </div>
+
+            {/* Collapsible Backend Diagnostics */}
+            {showDiagnostics && (
+              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
+                <h3 style={{ fontSize: '0.95rem', marginBottom: '0.5rem', color: 'var(--accent-blue)' }}>Backend REST Engine Status</h3>
+                {connectionStatus === 'online' && healthData?.data && (
+                  <div className="diagnostic-grid">
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">Service</div>
+                      <div className="diagnostic-value">{healthData.data.service}</div>
+                    </div>
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">Engine Version</div>
+                      <div className="diagnostic-value">v{healthData.data.version}</div>
+                    </div>
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">C++ Standard</div>
+                      <div className="diagnostic-value">C++{healthData.data.cpp_standard}</div>
+                    </div>
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">Compiler</div>
+                      <div className="diagnostic-value">{healthData.data.compiler}</div>
+                    </div>
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">Latency</div>
+                      <div className="diagnostic-value">{healthData.latencyMs} ms</div>
+                    </div>
+                    <div className="diagnostic-item">
+                      <div className="diagnostic-label">Last Checked</div>
+                      <div className="diagnostic-value">{healthData.checkedAt}</div>
+                    </div>
+                  </div>
+                )}
+                {connectionStatus === 'offline' && (
+                  <div className="alert alert-error">
+                    <strong>Backend Offline:</strong> {errorMessage || 'Could not connect to http://127.0.0.1:8080/api/health'}
+                  </div>
+                )}
+              </div>
+            )}
           </section>
+
+          {/* Module-Specific Content */}
+          {activeSection === 'geometry' ? (
+            <section className="card">
+              <GeometryViewer />
+            </section>
+          ) : (
+            <section className="card">
+              <h2 className="card-title">{activeMeta.label} Simulation</h2>
+              <div className="alert alert-info">
+                <strong>Status:</strong> Numerical computation and physics solvers for {activeMeta.label} will be implemented in subsequent project phases as planned in the assignment roadmap.
+              </div>
+            </section>
+          )}
         </main>
       </div>
 

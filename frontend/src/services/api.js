@@ -61,3 +61,54 @@ export async function checkBackendHealth() {
     };
   }
 }
+
+/**
+ * Uploads an ASCII STL file to the C++ backend for parsing and validation.
+ * @param {string} stlContent - The raw text content of the ASCII STL file.
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function uploadStlGeometry(stlContent) {
+  try {
+    let response;
+    try {
+      response = await fetch(`${API_BASE}/geometry/stl`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain',
+          'Accept': 'application/json',
+        },
+        body: stlContent,
+      });
+    } catch {
+      // Direct localhost fallback if proxy is inactive
+      response = await fetch(`${DIRECT_BACKEND_URL}/geometry/stl`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'text/plain',
+          'Accept': 'application/json',
+        },
+        body: stlContent,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}

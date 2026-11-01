@@ -73,3 +73,36 @@ This log documents all interactions with AI development assistants (Antigravity 
 - **Verification:**
   - `npm run build` completed with code 0.
   - End-to-end HTTP request through Vite dev server verified.
+
+---
+
+## Log Entry 5: Task B ASCII STL Geometry Viewer Implementation
+- **Date / Time:** 2026-11-01 21:20:00 IST
+- **AI Tool:** Antigravity (Google DeepMind)
+- **User Prompt:** Implement Task B ASCII STL geometry viewer: C++17 ASCII STL parser with validation, rejection of binary/empty/malformed/NaN files, HTTP API endpoint `POST /api/geometry/stl`, React Three.js interactive 3D viewer, sample model with unit documentation, comprehensive C++ tests, and integration verification.
+- **AI Action:**
+  - Installed `three` package (`three@^0.187.0`) in `frontend/package.json`.
+  - Created `backend/include/stl_parser.hpp` and `backend/src/stl_parser.cpp` implementing strict ASCII STL token parsing, binary STL detection, NaN/infinity checks, facet vertex validation, bounding box calculation, and JSON serialization.
+  - Enhanced `backend/include/httplib.hpp` with streaming body reception up to 25 MB based on `Content-Length` and chunked socket response transmission.
+  - Registered `POST /api/geometry/stl` in `backend/src/main.cpp` with error handling and JSON responses.
+  - Created automated test suite `backend/tests/test_stl_parser.cpp` covering:
+    1. Valid single triangle
+    2. Valid multi-triangle mesh
+    3. Empty input
+    4. Malformed STL syntax
+    5. Incomplete triangle
+    6. NaN and infinity coordinate rejection
+    7. File containing zero triangles
+    8. Unsupported binary STL rejection
+  - Registered `StlParserTest` in `backend/tests/CMakeLists.txt`.
+  - Created `data/input/sample_cube_ascii.stl` (12-triangle synthetic cube) and documented units in `data/input/README.md`.
+  - Created `frontend/src/components/GeometryViewer.jsx` using Three.js with OrbitControls (rotate, pan, zoom, fit to model, reset view, wireframe toggle, and metadata display).
+  - Updated `frontend/src/App.jsx` to render the 3D geometry viewer inside the Geometry module tab.
+  - Updated API client `frontend/src/services/api.js` with `uploadStlGeometry()`.
+  - Ran `cmake --build build`, `ctest` (100% pass across 2 test suites), and `npm run build` (success).
+  - Executed automated integration tests probing `/api/health` and `/api/geometry/stl` via loopback.
+- **Verification:**
+  - CTest passed 2/2 tests (100%: `HealthCheckTest`, `StlParserTest`).
+  - Frontend production build succeeded in 2.35s with zero errors.
+  - Automated integration tests confirmed that C++ backend receives STL, parses geometry, and returns valid JSON.
+  - Note on visual rendering: Automated headless test verified that Three.js bundles cleanly and the data pipeline functions end-to-end; interactive visual inspection requires launching the app in a web browser.

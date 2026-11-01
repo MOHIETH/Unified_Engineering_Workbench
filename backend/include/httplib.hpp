@@ -185,14 +185,78 @@ public:
 
 private:
     void handle_client(socket_t client_fd) {
-        char buffer[4096];
-        int bytes_read = recv(client_fd, buffer, sizeof(buffer) - 1, 0);
-        if (bytes_read <= 0) {
+        // Set socket receive timeout (5 seconds) to avoid hanging
+#ifdef _WIN32
+        DWORD timeout_ms = 5000;
+        setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&timeout_ms), sizeof(timeout_ms));
+#else
+        struct timeval tv{5, 0};
+        setsockopt(client_fd, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char*>(&tv), sizeof(tv));
+#endif
+
+        std::string raw_request;
+        char buffer[8192];
+        size_t header_end_pos = std::string::npos;
+        size_t content_length = 0;
+        bool headers_parsed = false;
+
+        while (true) {
+            int bytes_read = recv(client_fd, buffer, sizeof(buffer), 0);
+            if (bytes_read <= 0) {
+                break;
+            }
+            raw_request.append(buffer, bytes_read);
+
+            if (!headers_parsed) {
+                header_end_pos = raw_request.find("\r\n\r\n");
+                if (header_end_pos == std::string::npos) {
+                    header_end_pos = raw_request.find("\n\n");
+                }
+
+                if (header_end_pos != std::string::npos) {
+                    headers_parsed = true;
+                    std::string headers_part = raw_request.substr(0, header_end_pos);
+                    std::string lower_headers = headers_part;
+                    for (char& c : lower_headers) c = static_cast<char>(std::tolower(static_cast<unsigned char>(c)));
+
+                    size_t cl_pos = lower_headers.find("content-length:");
+                    if (cl_pos != std::string::npos) {
+                        size_t val_start = cl_pos + 15;
+                        size_t line_end = headers_part.find('\n', val_start);
+                        std::string cl_str = headers_part.substr(val_start, line_end - val_start);
+                        try {
+                            content_length = std::stoull(cl_str);
+                        } catch (...) {
+                            content_length = 0;
+                        }
+                    }
+
+                    // Enforce maximum upload limit (25 MB)
+                    if (content_length > 25 * 1024 * 1024) {
+                        Response err_res;
+                        err_res.status = 413;
+                        err_res.headers["Access-Control-Allow-Origin"] = "*";
+                        err_res.set_content("{\"status\":\"error\",\"error\":\"Payload Too Large: exceeds 25 MB limit.\"}", "application/json");
+                        send_response(client_fd, err_res);
+                        return;
+                    }
+                }
+            }
+
+            if (headers_parsed) {
+                size_t delim_len = (raw_request.find("\r\n\r\n") != std::string::npos) ? 4 : 2;
+                size_t body_start = header_end_pos + delim_len;
+                size_t current_body_size = (raw_request.size() >= body_start) ? (raw_request.size() - body_start) : 0;
+                if (current_body_size >= content_length) {
+                    break;
+                }
+            }
+        }
+
+        if (raw_request.empty()) {
             return;
         }
-        buffer[bytes_read] = '\0';
 
-        std::string raw_request(buffer, bytes_read);
         Request req;
         if (!parse_request(raw_request, req)) {
             Response err_res;
@@ -241,13 +305,25 @@ private:
     }
 
     bool parse_request(const std::string& raw, Request& req) {
-        std::istringstream stream(raw);
+        size_t header_end_pos = raw.find("\r\n\r\n");
+        size_t delim_len = 4;
+        if (header_end_pos == std::string::npos) {
+            header_end_pos = raw.find("\n\n");
+            delim_len = 2;
+        }
+        if (header_end_pos == std::string::npos) {
+            return false;
+        }
+
+        std::string headers_str = raw.substr(0, header_end_pos);
+        req.body = raw.substr(header_end_pos + delim_len);
+
+        std::istringstream stream(headers_str);
         std::string line;
         if (!std::getline(stream, line)) {
             return false;
         }
 
-        // Strip trailing \r if present
         if (!line.empty() && line.back() == '\r') {
             line.pop_back();
         }
@@ -264,14 +340,12 @@ private:
                 line.pop_back();
             }
             if (line.empty()) {
-                // End of headers, remainder is body
                 break;
             }
             size_t colon_pos = line.find(':');
             if (colon_pos != std::string::npos) {
                 std::string header_name = line.substr(0, colon_pos);
                 std::string header_value = line.substr(colon_pos + 1);
-                // Trim leading whitespace
                 size_t first_non_ws = header_value.find_first_not_of(" \t");
                 if (first_non_ws != std::string::npos) {
                     header_value = header_value.substr(first_non_ws);
@@ -279,16 +353,6 @@ private:
                 req.headers[header_name] = header_value;
             }
         }
-
-        // Body
-        std::string body_content;
-        while (std::getline(stream, line)) {
-            body_content += line + "\n";
-        }
-        if (!body_content.empty() && body_content.back() == '\n') {
-            body_content.pop_back();
-        }
-        req.body = body_content;
 
         return true;
     }
@@ -299,6 +363,7 @@ private:
         if (res.status == 400) status_text = "Bad Request";
         else if (res.status == 404) status_text = "Not Found";
         else if (res.status == 405) status_text = "Method Not Allowed";
+        else if (res.status == 413) status_text = "Payload Too Large";
         else if (res.status == 500) status_text = "Internal Server Error";
 
         response_stream << "HTTP/1.1 " << res.status << " " << status_text << "\r\n";
@@ -311,7 +376,13 @@ private:
         response_stream << res.body;
 
         std::string response_str = response_stream.str();
-        send(client_fd, response_str.c_str(), static_cast<int>(response_str.size()), 0);
+        size_t total_sent = 0;
+        while (total_sent < response_str.size()) {
+            int sent = send(client_fd, response_str.c_str() + total_sent,
+                            static_cast<int>(response_str.size() - total_sent), 0);
+            if (sent <= 0) break;
+            total_sent += static_cast<size_t>(sent);
+        }
     }
 
     std::atomic<bool> is_running_;

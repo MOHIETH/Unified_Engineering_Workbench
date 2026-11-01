@@ -20,6 +20,8 @@ This document tracks version control milestones, commit history, and repository 
 | **Build Fix** | `71c0e20` | `fix(cmake): add enable_testing() to root CMakeLists for ctest discovery` | Enable CTest test discovery from the root build folder. |
 | **Verification Log**| `311536c` | `docs: update AI usage log and git evidence with milestone 3 verification` | Record build verification and provenance audit. |
 | **Frontend Setup**| `200ce1d` | `build(frontend): add package-lock.json for reproducible npm installs` | Lock dependencies (React 18, Vite 6) and verify npm build. |
+| **Frontend Log**  | `47ee534` | `docs: update AI usage log and git evidence with frontend verification` | Record frontend setup and dev server integration test. |
+| **Task B: STL**   | *Pending* | `feat(geometry): implement ASCII STL parser in C++ and Three.js 3D viewer` | Add C++ ASCII STL parser with validation, /api/geometry/stl endpoint, Three.js 3D viewer, unit tests, and sample cube. |
 
 ---
 

@@ -5,6 +5,7 @@
 // ============================================================================
 
 #include "httplib.hpp"
+#include "stl_parser.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -60,6 +61,38 @@ int main(int argc, char* argv[]) {
     });
 
     std::cout << "[Backend] Registered endpoint: GET /api/health" << std::endl;
+
+    // ASCII STL Geometry Parsing Endpoint: POST /api/geometry/stl
+    g_server->Post("/api/geometry/stl", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/geometry/stl (" << req.body.size() << " bytes)" << std::endl;
+
+        if (req.body.empty()) {
+            res.status = 400;
+            res.set_content("{\"status\":\"error\",\"error\":\"Empty request body. Please upload an ASCII STL file.\"}", "application/json");
+            return;
+        }
+
+        auto parse_res = workbench::geometry::parse_ascii_stl(req.body);
+        if (parse_res.success) {
+            std::cout << "[Backend] Parsed STL model '" << parse_res.model.name 
+                      << "' with " << parse_res.model.triangle_count << " triangles" << std::endl;
+            std::string json_response = workbench::geometry::stl_to_json(parse_res.model);
+            res.status = 200;
+            res.set_content(json_response, "application/json");
+        } else {
+            std::cout << "[Backend] STL parse validation failed: " << parse_res.error << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : parse_res.error) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+        }
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/geometry/stl" << std::endl;
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
 

@@ -4,6 +4,7 @@ cmake_minimum_required(VERSION 3.20)
 # Backend executable
 add_executable(workbench_backend
     src/main.cpp
+    src/stl_parser.cpp
 )
 
 # Header include paths
