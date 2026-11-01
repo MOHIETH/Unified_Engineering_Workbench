@@ -15,7 +15,7 @@ This document tracks version control milestones, commit history, and repository 
 
 | Milestone | Commit Hash | Message / Summary | Scope |
 | :--- | :--- | :--- | :--- |
-| **Foundation** | *Pending* | `feat(core): scaffold project foundation, C++17 backend, and React dashboard` | Scaffold project structure, CMake config, C++ HTTP health endpoint, React UI dashboard with connection status, tests, and documentation. |
+| **Foundation** | `46a816e` | `feat(core): scaffold project foundation, C++17 backend, and React dashboard` | Scaffold project structure, CMake config, C++ HTTP health endpoint, React UI dashboard with connection status, tests, and documentation. |
 
 ---
 
