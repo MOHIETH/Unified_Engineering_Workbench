@@ -189,3 +189,66 @@ This log documents all interactions with AI development assistants (Antigravity 
   - Frontend production build (`npm run build`): Exit code 0, 34 modules transformed, 0 errors.
   - Live backend verification: Tested `GET /api/health`, `POST /api/geometry/stl`, `POST /api/geometry/temperature-csv`, and `POST /api/thermal/solve` with default parameters, custom parameters, and malformed inputs. Confirmed quadratic error convergence ($1.25^\circ\text{C} \to 0.3125^\circ\text{C} \to 0.078125^\circ\text{C} \to 0.01953125^\circ\text{C}$, ratio 4.00, order 2.00).
   - Note on browser visual inspection: Automated integration tests confirmed backend parsing, numerical solver, API responses, and frontend bundle generation; interactive browser testing was not performed automatically.
+
+---
+
+## Log Entry 9: Task D – Multicore CPU Parallel Benchmarking
+- **Date / Time:** 2026-11-02 10:45:00 IST
+- **AI Tool:** Antigravity (Google DeepMind)
+- **User Prompt:** Continue developing Unified Engineering Workbench. Implement Task D: Multicore Performance Benchmarking comparing serial and CPU-parallel execution of independent thermal simulation cases using C++17 concurrency, high-resolution steady clock timing, median statistics, speedup, efficiency, strict numerical verification (diff <= 1e-8 °C), REST endpoint `POST /api/performance/benchmark`, and an interactive React dashboard with SVG charts and CSV export.
+- **AI Actions:**
+  - Designed and implemented C++17 multicore benchmarking module in `backend/include/parallel_benchmark.hpp` and `backend/src/parallel_benchmark.cpp`:
+    - Deterministic case generator using `std::mt19937` with configurable seed, generating physical parameters within realistic ranges ($k \in [2, 40]\text{ W/(m K)}$, $q \in [2000, 40000]\text{ W/m}^3$).
+    - Sequential baseline execution (`run_serial_batch`) over independent 1D thermal FEM cases using `solve_1d_fem`.
+    - Multicore thread pool (`run_parallel_batch`) using `std::thread`, bounded strictly by `hardware_concurrency`.
+    - Dynamic work dispatching via lock-free `std::atomic<size_t> next_case_idx{0}` counter.
+    - Zero shared mutable state across threads: solver execution is completely re-entrant and thread-safe.
+    - Deterministic result ordering: preallocated vector indexed directly by case index (`results[idx]`), guaranteeing identical ordering regardless of thread scheduling.
+    - Clean thread synchronization: synchronous joining of all worker threads before returning.
+    - Strict numerical verification (`verify_case_results`) checking maximum absolute temperature difference node-by-node against the serial baseline with a strict threshold $\le 10^{-8}\,^\circ\text{C}$.
+    - High-resolution timing using `std::chrono::steady_clock`, excluding frontend rendering, network, and case generation.
+    - Untimed warm-up passes to eliminate CPU cache cold-start effects.
+    - Multiple timed repetitions with median, min, max, speedup ($S = T_{\text{serial\_median}} / T_{\text{par\_median}}$), and parallel efficiency ($E = S / W$).
+    - System info detection (hardware concurrency, compiler, C++ standard, OS, build mode).
+    - Robust JSON request parser and response serializer supporting default and custom parameters.
+  - Registered REST endpoint `POST /api/performance/benchmark` in `backend/src/main.cpp`.
+  - Added unit test suite `backend/tests/test_parallel_benchmark.cpp` covering 12 test categories:
+    1. Case generation reproducibility with fixed seed.
+    2. Physical parameter bounds of generated cases.
+    3. Serial batch execution correctness.
+    4. Parallel execution with 1 worker.
+    5. Parallel execution with multiple workers (2 and 4 workers).
+    6. Deterministic result ordering.
+    7. Strict numerical equivalence ($\le 10^{-8}\,^\circ\text{C}$).
+    8. Verification metrics and error injection detection.
+    9. Worker count and configuration bounds validation.
+    10. System info detection.
+    11. JSON configuration parsing robustness.
+    12. Full benchmark execution and JSON serialization.
+  - Registered `test_parallel_benchmark` in `backend/tests/CMakeLists.txt` and added test `ParallelBenchmarkTest` to CTest.
+  - Updated `frontend/src/services/api.js` with `runParallelBenchmark()`.
+  - Implemented interactive React component `frontend/src/components/PerformanceBenchmark.jsx`:
+    - Configuration controls for cases, elements, repetitions, warm-up runs, seed, and worker count toggles.
+    - Execution button with loading/progress state, reset to defaults, and CSV export.
+    - System hardware metadata badge and numerical verification status indicator.
+    - Summary KPI cards: Serial Baseline Time, Best Parallel Time, Peak Speedup, Verification Status.
+    - Interactive SVG Speedup curve with ideal linear scaling ($S=W$) comparison line.
+    - Interactive SVG Runtime bar chart comparing execution times.
+    - Interactive SVG Parallel Efficiency curve ($E = S/W \times 100\%$) with 100% reference line.
+    - Statistical data breakdown table with all raw run timings.
+    - Sample cases table showing physical parameters and peak temperatures.
+    - Educational analysis of Amdahl's Law and thread scaling limits.
+  - Mounted `PerformanceBenchmark` in `frontend/src/App.jsx` under the `performance` navigation tab.
+  - Updated `README.md` with complete documentation, mathematical formulations, API specification, and actual measured benchmark numbers.
+- **Verification:**
+  - CMake configure and build: 100% success (`workbench_backend.exe`, `test_parallel_benchmark.exe`).
+  - CTest test run: 5/5 suites passed (100% pass rate: `HealthCheckTest`, `StlParserTest`, `CsvParserTest`, `ThermalFemTest`, `ParallelBenchmarkTest`).
+  - Frontend production build (`npm run build`): Exit code 0, 35 modules transformed, 0 errors.
+  - Live backend verification: Tested all 5 endpoints (`GET /api/health`, `POST /api/geometry/stl`, `POST /api/geometry/temperature-csv`, `POST /api/thermal/solve`, and `POST /api/performance/benchmark`).
+  - Measured benchmark performance (100 cases, 40 elements, 5 repetitions):
+    - Serial Baseline: 52.19 ms median
+    - 1 Worker: 49.75 ms median ($S = 1.05\times$, $E = 104.9\%$)
+    - 2 Workers: 25.03 ms median ($S = 2.08\times$, $E = 104.2\%$)
+    - 4 Workers: 12.11 ms median ($S = 4.31\times$, $E = 107.7\%$)
+    - Max temperature discrepancy: $0.00^\circ\text{C} \le 10^{-8}\,^\circ\text{C}$ (Strict Verification Passed).
+  - Note on browser visual inspection: Automated integration tests confirmed backend parsing, numerical solver, multithreading, API responses, and frontend bundle generation; interactive browser testing was not performed automatically.

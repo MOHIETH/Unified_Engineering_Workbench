@@ -8,6 +8,7 @@
 #include "stl_parser.hpp"
 #include "csv_parser.hpp"
 #include "thermal_fem.hpp"
+#include "parallel_benchmark.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -196,6 +197,65 @@ int main(int argc, char* argv[]) {
     });
 
     std::cout << "[Backend] Registered endpoint: POST /api/thermal/solve" << std::endl;
+
+    // Multicore Performance Benchmark Endpoint: POST /api/performance/benchmark
+    g_server->Post("/api/performance/benchmark", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/performance/benchmark (" << req.body.size() << " bytes)" << std::endl;
+
+        workbench::benchmark::BenchmarkConfig config;
+        std::string parse_err;
+
+        // Parse optional JSON body (defaults apply if body is empty or `{}`)
+        if (!req.body.empty()) {
+            if (!workbench::benchmark::parse_benchmark_json(req.body, config, parse_err)) {
+                std::cout << "[Backend] Benchmark config JSON parse error: " << parse_err << std::endl;
+                res.status = 400;
+                std::string escaped_err;
+                for (char c : parse_err) {
+                    if (c == '"') escaped_err += "\\\"";
+                    else if (c == '\\') escaped_err += "\\\\";
+                    else if (c == '\n') escaped_err += "\\n";
+                    else if (c == '\r') escaped_err += "\\r";
+                    else escaped_err += c;
+                }
+                res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+                return;
+            }
+        }
+
+        // Validate benchmark parameters
+        std::string param_err = workbench::benchmark::validate_benchmark_config(config);
+        if (!param_err.empty()) {
+            std::cout << "[Backend] Benchmark parameter validation error: " << param_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : param_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else if (c == '\n') escaped_err += "\\n";
+                else if (c == '\r') escaped_err += "\\r";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        // Execute benchmark
+        auto result = workbench::benchmark::execute_benchmark(config);
+        std::string json_response = workbench::benchmark::benchmark_result_to_json(result);
+        if (result.success) {
+            std::cout << "[Backend] Multicore benchmark completed successfully (verified: " 
+                      << (result.verification.passed ? "YES" : "NO") << ", max_diff="
+                      << result.verification.max_temperature_diff_C << " °C)" << std::endl;
+            res.status = 200;
+        } else {
+            std::cout << "[Backend] Multicore benchmark failed: " << result.error_message << std::endl;
+            res.status = 500;
+        }
+        res.set_content(json_response, "application/json");
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/performance/benchmark" << std::endl;
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
 

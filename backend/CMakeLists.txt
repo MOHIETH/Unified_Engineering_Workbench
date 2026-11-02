@@ -7,6 +7,7 @@ add_executable(workbench_backend
     src/stl_parser.cpp
     src/csv_parser.cpp
     src/thermal_fem.cpp
+    src/parallel_benchmark.cpp
 )
 
 # Header include paths

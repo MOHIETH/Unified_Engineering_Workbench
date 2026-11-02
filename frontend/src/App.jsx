@@ -3,6 +3,7 @@ import { checkBackendHealth } from './services/api';
 import GeometryViewer from './components/GeometryViewer';
 import TemperatureViewer from './components/TemperatureViewer';
 import ThermalAnalysis from './components/ThermalAnalysis';
+import PerformanceBenchmark from './components/PerformanceBenchmark';
 import './styles/App.css';
 
 // Nav icons using plain Unicode characters — no extra library needed
@@ -220,7 +221,13 @@ export default function App() {
             </section>
           )}
 
-          {activeSection !== 'geometry' && activeSection !== 'thermal' && (
+          {activeSection === 'performance' && (
+            <section className="card">
+              <PerformanceBenchmark />
+            </section>
+          )}
+
+          {activeSection !== 'geometry' && activeSection !== 'thermal' && activeSection !== 'performance' && (
             <section className="card">
               <h3 className="card-title">{activeMeta.label} Simulation</h3>
               <div className="alert alert-info">

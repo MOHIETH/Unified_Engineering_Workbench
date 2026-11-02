@@ -212,3 +212,55 @@ export async function solveThermalFem(params = {}) {
     };
   }
 }
+
+/**
+ * Runs the multicore CPU parallel benchmark on the C++ backend.
+ * @param {object} [config] - Benchmark parameters (cases, elements, repetitions, warmup_runs, seed, worker_counts).
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function runParallelBenchmark(config = {}) {
+  try {
+    let response;
+    const bodyStr = JSON.stringify(config);
+
+    try {
+      response = await fetch(`${API_BASE}/performance/benchmark`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/performance/benchmark`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}

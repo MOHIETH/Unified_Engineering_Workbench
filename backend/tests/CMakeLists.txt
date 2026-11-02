@@ -63,3 +63,20 @@ if(WIN32)
 endif()
 
 add_test(NAME ThermalFemTest COMMAND test_thermal_fem)
+
+# Multicore Parallel Benchmark test
+add_executable(test_parallel_benchmark
+    test_parallel_benchmark.cpp
+    ../src/parallel_benchmark.cpp
+    ../src/thermal_fem.cpp
+)
+
+target_include_directories(test_parallel_benchmark PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_parallel_benchmark PRIVATE ws2_32)
+endif()
+
+add_test(NAME ParallelBenchmarkTest COMMAND test_parallel_benchmark)
