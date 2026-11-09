@@ -8,6 +8,10 @@ add_executable(workbench_backend
     src/csv_parser.cpp
     src/thermal_fem.cpp
     src/parallel_benchmark.cpp
+    src/hardware_info.cpp
+    src/neural_surrogate.cpp
+    src/neural_training.cpp
+    src/embedded_workbench.cpp
 )
 
 # Header include paths

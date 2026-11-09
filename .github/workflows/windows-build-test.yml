@@ -1,0 +1,53 @@
+name: Windows C++17 Build & CTest Suite
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  windows-build-and-test:
+    name: Build & Verify CTest Suite (Windows x64 / MSYS2 UCRT64)
+    runs-on: windows-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up MSYS2 UCRT64 Toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: UCRT64
+          update: true
+          install: >-
+            mingw-w64-ucrt-x86_64-gcc
+            mingw-w64-ucrt-x86_64-cmake
+            mingw-w64-ucrt-x86_64-make
+
+      - name: Configure CMake (MinGW Makefiles, C++17)
+        shell: msys2 {0}
+        run: |
+          cmake -B build -G "MinGW Makefiles" \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CXX_STANDARD=17
+
+      - name: Compile Backend & All Test Targets
+        shell: msys2 {0}
+        run: |
+          cmake --build build --parallel
+
+      - name: Execute CTest Automated Test Suite
+        shell: msys2 {0}
+        run: |
+          ctest --test-dir build -V --output-on-failure
+
+      - name: Upload CTest Execution Logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ctest-execution-logs-windows
+          path: |
+            build/Testing/Temporary/LastTest.log
+            build/Testing/Temporary/LastTestsFailed.log

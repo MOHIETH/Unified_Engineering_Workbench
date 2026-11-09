@@ -9,6 +9,9 @@
 #include "csv_parser.hpp"
 #include "thermal_fem.hpp"
 #include "parallel_benchmark.hpp"
+#include "hardware_info.hpp"
+#include "neural_training.hpp"
+#include "embedded_workbench.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -256,6 +259,203 @@ int main(int argc, char* argv[]) {
     });
 
     std::cout << "[Backend] Registered endpoint: POST /api/performance/benchmark" << std::endl;
+
+    // Hardware Capability Detection Endpoint: GET /api/hardware/info
+    g_server->Get("/api/hardware/info", [](const workbench::http::Request& /*req*/, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling GET /api/hardware/info request" << std::endl;
+        auto hw_info = workbench::hardware::detect_cpu_hardware_info();
+        std::string json_body = workbench::hardware::cpu_hardware_info_to_json(hw_info);
+        res.status = 200;
+        res.set_content(json_body, "application/json");
+    });
+
+    std::cout << "[Backend] Registered endpoint: GET /api/hardware/info" << std::endl;
+
+    // Cache & Memory Access Benchmark Endpoint: POST /api/hardware/benchmark
+    g_server->Post("/api/hardware/benchmark", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/hardware/benchmark (" << req.body.size() << " bytes)" << std::endl;
+
+        workbench::hardware::CacheBenchmarkConfig config;
+        std::string parse_err;
+
+        if (!req.body.empty()) {
+            if (!workbench::hardware::parse_cache_benchmark_json(req.body, config, parse_err)) {
+                std::cout << "[Backend] Cache benchmark JSON parse error: " << parse_err << std::endl;
+                res.status = 400;
+                std::string escaped_err;
+                for (char c : parse_err) {
+                    if (c == '"') escaped_err += "\\\"";
+                    else if (c == '\\') escaped_err += "\\\\";
+                    else if (c == '\n') escaped_err += "\\n";
+                    else if (c == '\r') escaped_err += "\\r";
+                    else escaped_err += c;
+                }
+                res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+                return;
+            }
+        }
+
+        std::string val_err = workbench::hardware::validate_cache_benchmark_config(config);
+        if (!val_err.empty()) {
+            std::cout << "[Backend] Cache benchmark validation error: " << val_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : val_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else if (c == '\n') escaped_err += "\\n";
+                else if (c == '\r') escaped_err += "\\r";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        auto result = workbench::hardware::execute_cache_benchmark(config);
+        std::string json_response = workbench::hardware::cache_benchmark_result_to_json(result);
+        if (result.success) {
+            std::cout << "[Backend] Cache benchmark completed successfully (" 
+                      << result.stride_results.size() << " strides, " << config.buffer_size_mb << " MB)" << std::endl;
+            res.status = 200;
+        } else {
+            std::cout << "[Backend] Cache benchmark execution failed: " << result.error_message << std::endl;
+            res.status = 500;
+        }
+        res.set_content(json_response, "application/json");
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/hardware/benchmark" << std::endl;
+
+    // Neural Network Physics Surrogate Status: GET /api/neural/status
+    g_server->Get("/api/neural/status", [](const workbench::http::Request& /*req*/, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling GET /api/neural/status request" << std::endl;
+        std::string json_body = workbench::neural::neural_status_response_to_json(workbench::neural::NeuralModelManager::instance());
+        res.status = 200;
+        res.set_content(json_body, "application/json");
+    });
+
+    std::cout << "[Backend] Registered endpoint: GET /api/neural/status" << std::endl;
+
+    // Neural Network Physics Surrogate Training: POST /api/neural/train
+    g_server->Post("/api/neural/train", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/neural/train (" << req.body.size() << " bytes)" << std::endl;
+
+        workbench::neural::TrainingConfig config;
+        int train_count = 160;
+        int val_count = 40;
+        std::string parse_err;
+
+        if (!workbench::neural::parse_neural_train_json(req.body, config, train_count, val_count, parse_err)) {
+            std::cout << "[Backend] Neural train JSON parse error: " << parse_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : parse_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        workbench::neural::TrainingHistory history;
+        workbench::neural::EvaluationMetrics metrics;
+        std::string train_err;
+
+        bool ok = workbench::neural::NeuralModelManager::instance().train(
+            config, train_count, val_count, history, metrics, train_err
+        );
+
+        if (ok) {
+            std::cout << "[Backend] Neural surrogate training completed (MAE=" << metrics.mae_c
+                      << " °C, R2=" << metrics.r_squared << ", time=" << history.training_time_ms << " ms)" << std::endl;
+            std::string json_response = workbench::neural::neural_train_response_to_json(
+                history, metrics, train_count, val_count
+            );
+            res.status = 200;
+            res.set_content(json_response, "application/json");
+        } else {
+            std::cout << "[Backend] Neural surrogate training failed: " << train_err << std::endl;
+            res.status = 500;
+            std::string escaped_err;
+            for (char c : train_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+        }
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/neural/train" << std::endl;
+
+    // Neural Network Physics Surrogate Prediction: POST /api/neural/predict
+    g_server->Post("/api/neural/predict", [](const workbench::http::Request& req, workbench::http::Response& res) {
+        std::cout << "[Backend] Handling POST /api/neural/predict (" << req.body.size() << " bytes)" << std::endl;
+
+        if (!workbench::neural::NeuralModelManager::instance().is_trained()) {
+            res.status = 400;
+            res.set_content("{\"status\":\"error\",\"error\":\"Neural surrogate model has not been trained yet. Please call POST /api/neural/train first.\"}", "application/json");
+            return;
+        }
+
+        workbench::thermal_fem::ThermalParameters params;
+        std::string parse_err;
+
+        if (!workbench::neural::parse_neural_predict_json(req.body, params, parse_err)) {
+            std::cout << "[Backend] Neural predict JSON parse error: " << parse_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : parse_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        double neural_latency_us = 0.0;
+        std::string pred_err;
+        auto pred = workbench::neural::NeuralModelManager::instance().predict_physical(
+            {params.conductivity, params.heat_generation, params.t_left, params.t_right},
+            neural_latency_us,
+            pred_err
+        );
+
+        if (!pred.success) {
+            std::cout << "[Backend] Neural inference error: " << pred_err << std::endl;
+            res.status = 400;
+            std::string escaped_err;
+            for (char c : pred_err) {
+                if (c == '"') escaped_err += "\\\"";
+                else if (c == '\\') escaped_err += "\\\\";
+                else escaped_err += c;
+            }
+            res.set_content("{\"status\":\"error\",\"error\":\"" + escaped_err + "\"}", "application/json");
+            return;
+        }
+
+        // Run FEM solver to compare accuracy and speed
+        auto t_fem_start = std::chrono::steady_clock::now();
+        auto fem_sol = workbench::thermal_fem::solve_1d_fem(params, 40);
+        auto t_fem_end = std::chrono::steady_clock::now();
+        double fem_latency_us = std::chrono::duration<double, std::micro>(t_fem_end - t_fem_start).count();
+
+        std::string json_response = workbench::neural::neural_predict_response_to_json(
+            params, pred.output, fem_sol, neural_latency_us, fem_latency_us
+        );
+
+        res.status = 200;
+        res.set_content(json_response, "application/json");
+    });
+
+    std::cout << "[Backend] Registered endpoint: POST /api/neural/predict" << std::endl;
+
+    // Task E: Register Embedded System Integration Mock Adapter REST API routes
+    workbench::embedded::register_embedded_routes(*g_server);
+    std::cout << "[Backend] Registered embedded workbench endpoints: /api/embedded/*" << std::endl;
+
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
 

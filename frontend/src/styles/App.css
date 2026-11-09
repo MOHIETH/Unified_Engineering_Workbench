@@ -58,6 +58,7 @@ body {
 /* ========== Top Header ========== */
 
 .app-header {
+  margin-left: 220px;
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
   padding: 0.75rem 1.75rem;
@@ -70,6 +71,35 @@ body {
   position: sticky;
   top: 0;
   z-index: 10;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* ========== Invisible Left-Edge Trigger Area ========== */
+
+.sidebar-edge-trigger {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 18px;
+  height: 100vh;
+  height: 100dvh;
+  z-index: 50;
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+}
+
+.sidebar-edge-trigger:hover,
+.sidebar-edge-trigger:focus,
+.sidebar-edge-trigger:active {
+  background: transparent;
+  border: none;
+  outline: none;
+  box-shadow: none;
 }
 
 .header-module-info {
@@ -187,15 +217,24 @@ body {
 /* ========== Main Layout ========== */
 
 .workbench-body {
+  margin-left: 220px;
   display: flex;
   flex: 1;
   min-height: 0;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 /* ========== Sidebar ========== */
 
 .nav-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
   width: 220px;
+  height: 100vh;
+  height: 100dvh;
+  overflow-y: auto;
+  z-index: 20;
   flex-shrink: 0;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
@@ -203,6 +242,9 @@ body {
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
+  transform: translateX(0);
+  visibility: visible;
+  transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s ease;
 }
 
 /* Brand block at the top of the sidebar */
@@ -218,12 +260,14 @@ body {
   font-weight: 700;
   color: var(--text-heading);
   letter-spacing: -0.01em;
+  white-space: nowrap;
 }
 
 .sidebar-brand-line2 {
   font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-primary);
+  white-space: nowrap;
 }
 
 /* Section label above nav items */
@@ -235,6 +279,7 @@ body {
   padding: 0 0.75rem 0.4rem;
   font-weight: 700;
   margin-top: 0.5rem;
+  white-space: nowrap;
 }
 
 .nav-item {
@@ -252,6 +297,7 @@ body {
   cursor: pointer;
   transition: background-color 0.12s ease, color 0.12s ease;
   width: 100%;
+  white-space: nowrap;
 }
 
 .nav-item:hover {
@@ -398,6 +444,7 @@ code {
 /* ========== Footer ========== */
 
 .app-footer {
+  margin-left: 220px;
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-color);
   padding: 0.6rem 2rem;
@@ -406,30 +453,82 @@ code {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ========== Responsive: narrow sidebar on small screens ========== */
+/* ========== Collapsed Sidebar (Completely Hidden Slide-out Drawer) ========== */
+
+.workbench-app.sidebar-collapsed .nav-sidebar {
+  transform: translateX(-100%);
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.workbench-app.sidebar-collapsed .app-header,
+.workbench-app.sidebar-collapsed .workbench-body,
+.workbench-app.sidebar-collapsed .app-footer {
+  margin-left: 0;
+}
+
+/* ========== Mobile Drawer Backdrop ========== */
+
+.sidebar-backdrop {
+  display: none;
+}
+
+/* ========== Responsive: Mobile and Small Screens (<= 720px) ========== */
 
 @media (max-width: 720px) {
+  .sidebar-backdrop.active {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(32, 43, 69, 0.45);
+    backdrop-filter: blur(2px);
+    z-index: 25;
+  }
+
+  /* On mobile screens, main content and headers take full width */
+  .app-header,
+  .workbench-body,
+  .app-footer {
+    margin-left: 0;
+  }
+
+  .workbench-app.sidebar-expanded .app-header,
+  .workbench-app.sidebar-expanded .workbench-body,
+  .workbench-app.sidebar-expanded .app-footer,
+  .workbench-app.sidebar-collapsed .app-header,
+  .workbench-app.sidebar-collapsed .workbench-body,
+  .workbench-app.sidebar-collapsed .app-footer {
+    margin-left: 0;
+  }
+
+  /* Mobile Drawer: hidden off-screen to left when collapsed */
   .nav-sidebar {
-    width: 56px;
-    padding: 1rem 0.35rem;
-    overflow: hidden;
+    width: 240px;
+    z-index: 30;
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
+    box-shadow: none;
   }
 
-  .sidebar-brand,
-  .nav-section-label,
-  .nav-item-label {
-    display: none;
+  /* Slide in over content when expanded on mobile */
+  .workbench-app.sidebar-expanded .nav-sidebar {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
+    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.22);
   }
 
-  .nav-item {
-    justify-content: center;
-    padding: 0.65rem;
-  }
-
-  .nav-item-icon {
-    font-size: 1.15rem;
+  .workbench-app.sidebar-collapsed .nav-sidebar {
+    transform: translateX(-100%);
+    visibility: hidden;
+    pointer-events: none;
   }
 
   .workbench-content {

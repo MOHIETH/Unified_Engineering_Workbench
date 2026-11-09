@@ -264,3 +264,371 @@ export async function runParallelBenchmark(config = {}) {
     };
   }
 }
+
+/**
+ * Retrieves CPU specs, logical/physical core counts, cache hierarchy, and SIMD features.
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function getHardwareInfo() {
+  try {
+    let response;
+    try {
+      response = await fetch(`${API_BASE}/hardware/info`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/hardware/info`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Runs the memory access stride benchmark on the C++ backend.
+ * @param {object} [config] - Benchmark options (buffer_size_mb, repetitions, warmup_passes, strides).
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function runCacheBenchmark(config = {}) {
+  try {
+    let response;
+    const bodyStr = JSON.stringify(config);
+
+    try {
+      response = await fetch(`${API_BASE}/hardware/benchmark`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/hardware/benchmark`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Retrieves the operational status, readiness, and metrics of the Neural Surrogate.
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function getNeuralStatus() {
+  try {
+    let response;
+    try {
+      response = await fetch(`${API_BASE}/neural/status`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/neural/status`, {
+        method: 'GET',
+        headers: { 'Accept': 'application/json' },
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Trains the neural network surrogate using on-the-fly generated 1D Thermal FEM solutions.
+ * @param {object} [config] - Hyperparameters (epochs, batch_size, learning_rate, train_count, val_count, seed).
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function trainNeuralModel(config = {}) {
+  try {
+    let response;
+    const bodyStr = JSON.stringify(config);
+
+    try {
+      response = await fetch(`${API_BASE}/neural/train`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/neural/train`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Predicts rod temperatures using the trained neural surrogate and compares against FEM solver.
+ * @param {object} params - Physical inputs {conductivity, heat_generation, t_left, t_right}.
+ * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
+ */
+export async function predictNeuralModel(params = {}) {
+  try {
+    let response;
+    const bodyStr = JSON.stringify(params);
+
+    try {
+      response = await fetch(`${API_BASE}/neural/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}/neural/predict`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Accept': 'application/json',
+        },
+        body: bodyStr,
+      });
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+
+// ---------------------------------------------------------------------------
+// Task E: Embedded System Integration Mock Adapter API Service
+// ---------------------------------------------------------------------------
+
+/**
+ * Generic fetch wrapper with proxy fallback for embedded endpoints.
+ */
+async function fetchEmbeddedWithFallback(endpoint, options = {}) {
+  try {
+    let response;
+    try {
+      response = await fetch(`${API_BASE}${endpoint}`, options);
+    } catch {
+      response = await fetch(`${DIRECT_BACKEND_URL}${endpoint}`, options);
+    }
+
+    const json = await response.json().catch(() => null);
+
+    if (!response.ok) {
+      return {
+        ok: false,
+        status: response.status,
+        error: json?.error || `HTTP ${response.status}: ${response.statusText}`,
+      };
+    }
+
+    return {
+      ok: true,
+      data: json,
+    };
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+    };
+  }
+}
+
+/**
+ * Lists all registered simulated embedded hardware devices (MCU, FPGA, JTAG).
+ */
+export async function getEmbeddedDevices() {
+  return fetchEmbeddedWithFallback('/embedded/devices', {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+  });
+}
+
+/**
+ * Retrieves details and capabilities of a specific embedded device.
+ */
+export async function getEmbeddedDevice(id) {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}`, {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+  });
+}
+
+/**
+ * Initiates simulated connection to a target embedded device.
+ */
+export async function connectEmbeddedDevice(id, options = {}) {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/connect`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify(options),
+  });
+}
+
+/**
+ * Disconnects from a target embedded device.
+ */
+export async function disconnectEmbeddedDevice(id) {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/disconnect`, {
+    method: 'POST',
+    headers: { 'Accept': 'application/json' },
+  });
+}
+
+/**
+ * Queries real-time simulated telemetry for a device (voltage, current, temp, packets).
+ */
+export async function getEmbeddedTelemetry(id) {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/telemetry`, {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+  });
+}
+
+/**
+ * Injects a controlled hardware fault (CRC error, SWD timeout, undervoltage rail trip).
+ */
+export async function injectEmbeddedFault(id, faultType, message = '') {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/fault`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    },
+    body: JSON.stringify({
+      fault_type: faultType,
+      message: message,
+    }),
+  });
+}
+
+/**
+ * Recovers an embedded device from fault state back to nominal operation.
+ */
+export async function recoverEmbeddedFault(id) {
+  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/recover`, {
+    method: 'POST',
+    headers: { 'Accept': 'application/json' },
+  });
+}
+
+/**
+ * Retrieves full electrical, protocol, and JTAG chain specification for the workbench.
+ */
+export async function getEmbeddedSpecification() {
+  return fetchEmbeddedWithFallback('/embedded/specification', {
+    method: 'GET',
+    headers: { 'Accept': 'application/json' },
+  });
+}

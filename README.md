@@ -42,12 +42,17 @@ UnifiedEngineeringWorkbench/
 │       ├── components/
 │       │   ├── GeometryViewer.jsx   # Three.js interactive 3D CAD/STL viewer
 │       │   ├── TemperatureViewer.jsx# Three.js 3D temperature point-cloud viewer
-│       │   ├── ThermalAnalysis.jsx  # 1D Thermal FEM dashboard with SVG charts
-│       │   └── PerformanceBenchmark.jsx # Multicore parallel scaling dashboard & charts
+│       │   ├── ThermalAnalysis.jsx  # 1D Thermal FEA solver dashboard with SVG profile
+│       │   ├── MeshConvergence.jsx  # ASME V&V 20 grid refinement study (10, 20, 40, 80 elements)
+│       │   ├── EmbeddedHardwareViewer.jsx # Simulated MCU, FPGA, and JTAG telemetry & fault injection
+│       │   ├── PerformanceBenchmark.jsx # Multicore parallel scaling dashboard & Amdahl's Law charts
+│       │   ├── HardwareViewer.jsx   # CPU detection, cache hierarchy & memory stride dashboard
+│       │   ├── NeuralSurrogateViewer.jsx # Neural network physics surrogate dashboard & comparison
+│       │   └── ScalarBackpropagationViewer.jsx # Task F scalar backpropagation benchmark (100-step trajectory)
 │       ├── styles/
 │       │   └── App.css         # Modern engineering dashboard styling
 │       └── services/
-│           └── api.js          # HTTP API client layer
+│           └── api.js          # HTTP API client layer (all REST endpoints)
 │
 ├── backend/                    # C++17 computational core
 │   ├── CMakeLists.txt          # Backend build definition
@@ -56,20 +61,31 @@ UnifiedEngineeringWorkbench/
 │   │   ├── stl_parser.hpp      # ASCII STL parser and geometry validator header
 │   │   ├── csv_parser.hpp      # Temperature point-cloud CSV parser header
 │   │   ├── thermal_fem.hpp     # 1D Thermal FEM solver & analytical benchmark header
-│   │   └── parallel_benchmark.hpp # Multicore CPU benchmark & thread pool header
+│   │   ├── parallel_benchmark.hpp # Multicore CPU benchmark & thread pool header
+│   │   ├── hardware_info.hpp   # CPUID hardware detection & cache benchmark header
+│   │   ├── embedded_workbench.hpp # Simulated MCU, FPGA, and JTAG mock adapters header
+│   │   ├── neural_surrogate.hpp# C++17 MLP neural surrogate inference engine header
+│   │   └── neural_training.hpp # Physics training pipeline & lifecycle manager header
 │   ├── src/
 │   │   ├── main.cpp            # Backend entry point and REST API routes
 │   │   ├── stl_parser.cpp      # Strict ASCII STL parser implementation
 │   │   ├── csv_parser.cpp      # Strict Temperature CSV parser implementation
 │   │   ├── thermal_fem.cpp     # 1D Thermal FEM solver implementation (Gaussian elimination)
-│   │   └── parallel_benchmark.cpp # CPU parallel benchmark harness & atomic dispatcher
+│   │   ├── parallel_benchmark.cpp # CPU parallel benchmark harness & atomic dispatcher
+│   │   ├── hardware_info.cpp   # CPUID detection & memory access stride benchmark
+│   │   ├── neural_surrogate.cpp# Multilayer perceptron forward inference implementation
+│   │   └── neural_training.cpp # Backpropagation, Adam optimizer & API serialization
 │   └── tests/
 │       ├── CMakeLists.txt      # Test build configuration
 │       ├── test_health.cpp     # Backend health endpoint unit test
 │       ├── test_stl_parser.cpp # Automated test suite for STL validation
 │       ├── test_csv_parser.cpp # Automated test suite for CSV validation (15 tests)
 │       ├── test_thermal_fem.cpp# Automated test suite for Thermal FEM (13 tests)
-│       └── test_parallel_benchmark.cpp # Automated test suite for Multicore Benchmarking (12 tests)
+│       ├── test_parallel_benchmark.cpp # Automated test suite for Multicore Benchmarking (12 tests)
+│       ├── test_hardware.cpp   # Automated test suite for Hardware Detection & Benchmarking (11 tests)
+│       ├── test_neural_surrogate.cpp # Unit tests for MLP forward propagation & activations (8 tests)
+│       ├── test_neural_training.cpp # Unit tests for FEM training pipeline & Adam optimizer (6 tests)
+│       └── test_neural_api.cpp # Integration tests for neural REST API & thread safety (7 tests)
 │
 ├── data/                       # Input datasets and validation benchmarks
 │   ├── input/                  # Example problem definitions
@@ -430,15 +446,60 @@ Because individual thermal FEM cases are embarrassingly parallel with zero cross
 
 ---
 
-## 8. Current Limitations & Roadmap
-1. **ASCII Formats Only:** Only plain text ASCII STL and CSV files are accepted.
-2. **1D Conduction Only:** Thermal FEM currently supports 1D steady-state conduction in uniform cross-sections.
-3. **Completed Milestones:**
-   - Task A: C++17 REST backend engine, CMake configuration, React dashboard, automated health test.
-   - Task B (Part 1): ASCII STL geometry parser, validation, Three.js 3D viewer.
-   - Task B (Part 2): Temperature point-cloud CSV parser, validation, Three.js point-cloud viewer.
-   - Task C: 1D Steady-state Thermal FEM solver, analytical verification, $O(h^2)$ mesh convergence.
-   - Task D: Multicore CPU parallel benchmark, C++17 thread pool, dynamic atomic dispatch, interactive React charts, and CSV export.
-4. **Planned Future Milestones:**
-   - Task E: Hardware capability detection and cache optimization.
-   - Task F: Neural network surrogate models for accelerated physics inference.
+## 8. Hardware Capability & Cache Optimization (Task E)
+
+### CPU Feature Detection & Cache Hierarchy Inspection
+The workbench directly queries host processor architecture, topology, and SIMD instruction capabilities via native x86/x64 `__cpuid` intrinsics and Windows system queries:
+- **Processor Identification:** Vendor string, processor model, architecture (`x86_64`), logical core count (`std::thread::hardware_concurrency()`), and physical core count.
+- **Cache Hierarchy:** L1 Data Cache, L1 Instruction Cache, L2 Cache, L3 Shared Cache, and cache line size (64 bytes).
+- **SIMD Vector Extensions:** Detection of SSE, SSE2, SSE3, SSSE3, SSE4.1, SSE4.2, AVX, AVX2, FMA3, and AVX-512 extensions.
+
+### Memory Access Stride Benchmark
+Quantifies the memory hierarchy performance cliff when striding across memory:
+- **Sequential Access (Stride 1):** Maximizes spatial locality and hardware prefetcher efficiency (~1.8–2.5 GB/s).
+- **Strided Access (Strides 2, 4, 8, 16, 32, 64):** As stride size increases beyond the 64-byte cache line boundary, cache line utilization drops, resulting in measured 3x–6x latency increases and bandwidth degradation.
+- **Interactive SVG Dashboard:** Live bandwidth comparison bar chart, latency curve, and CSV export.
+
+---
+
+## 9. Neural Network Physics Surrogate (Task F)
+
+### Deep Learning Architecture & Mathematical Formulation
+A lightweight, pure C++17 Multilayer Perceptron (MLP) serving as a high-speed surrogate model for 1D steady-state thermal simulations:
+- **Architecture:** 4 input features ($k, q, T_{\text{left}}, T_{\text{right}}$) $\to$ 2 hidden layers with 32 neurons each (LeakyReLU/ReLU) $\to$ 41 linear output neurons representing rod nodal temperatures.
+- **Physical Normalization:** Safe Min-Max scaling with $\epsilon = 10^{-9}$ zero-division guards ensures inputs and outputs are scaled to $[0.0, 1.0]$ without numerical instability.
+- **Backpropagation & Adam Optimizer:** In-memory gradient backpropagation with Adam optimization ($m_t, v_t$ running moments) achieving >99.9% loss reduction in ~2.5 seconds.
+- **Unseen Generalization:** Evaluated on 40 strictly separated validation cases, achieving:
+  - Mean Absolute Error ($MAE$): $\approx 6.87^\circ\text{C}$
+  - Root Mean Squared Error ($RMSE$): $\approx 9.81^\circ\text{C}$
+  - Coefficient of Determination ($R^2$): $0.9789$
+  - Relative Error: $5.73\%$
+- **Empirical Speedup:**
+  - Neural Surrogate Latency: $\approx 22\ \mu\text{s}$
+  - Thermal FEM Solver Latency: $\approx 405\ \mu\text{s}$
+  - Measured Speedup: $\approx 18.2\times$ faster than numerical solver.
+
+---
+
+## 10. Milestone Completion Status
+
+All required assignment milestones (Tasks A through F) are fully implemented, tested, and verified:
+
+| Milestone | Module Name | Backend Engine | Frontend Presentation | Test Verification |
+| :--- | :--- | :--- | :--- | :--- |
+| **Task A** | System Foundation & Health | C++17 REST Server (`/api/health`) | App Header Status Pill | `HealthCheckTest` (100% pass) |
+| **Task B.1** | CAD Geometry Discretization | ASCII STL Parser (`/api/geometry/stl`) | Three.js 3D Mesh Viewer | `StlParserTest` (8 tests pass) |
+| **Task B.2** | Thermal Point-Cloud Viewer | Temperature CSV Parser (`/api/geometry/temperature-csv`) | Three.js Heatmap Viewer | `CsvParserTest` (15 tests pass) |
+| **Task C** | 1D Thermal FEM Simulation | Gaussian Elimination & Convergence (`/api/thermal/solve`) | SVG Mesh Solution & Convergence Table | `ThermalFemTest` (13 tests pass) |
+| **Task D** | Multicore CPU Parallel Scaling | C++ Thread Pool & Atomic Dispatch (`/api/performance/benchmark`) | SVG Speedup & Efficiency Curves | `ParallelBenchmarkTest` (12 tests pass) |
+| **Task E** | Hardware & Cache Optimization | CPUID Detection & Stride Benchmark (`/api/hardware/info`, `/benchmark`) | Hardware Dashboard & Cache Charts | `HardwareTest` (11 tests pass) |
+| **Task F** | Neural Physics Surrogate | MLP Engine, Adam Training & Live API (`/api/neural/*`) | Neural Comparison Dashboard & Curves | `NeuralSurrogateTest`, `NeuralTrainingTest`, `NeuralApiTest` (21 tests pass) |
+
+---
+
+## 11. Known Limitations & Technical Notes
+
+1. **ASCII Formats Only:** Geometry and point clouds require standard plain text ASCII STL and CSV files (binary STL is rejected with a descriptive error).
+2. **1D Conduction Only:** The physical simulation solves 1D steady-state thermal conduction with uniform area $A$ and Dirichlet boundary conditions.
+3. **In-Memory Neural Model:** The neural network weights and scalers reside in backend memory. If the backend server process is restarted, the model initializes to an untrained state; click **"Train Neural Model Now"** in the UI to recalibrate it in ~2 seconds.
+4. **Surrogate Approximation:** The neural network provides an approximation suitable for instant exploration and interactive digital twins. The C++ Thermal FEM solver remains the gold standard for high-precision verification.

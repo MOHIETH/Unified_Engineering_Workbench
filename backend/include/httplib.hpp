@@ -50,6 +50,12 @@ struct Request {
     std::string path;
     std::unordered_map<std::string, std::string> headers;
     std::string body;
+    std::unordered_map<std::string, std::string> params;
+
+    std::string get_param(const std::string& name, const std::string& default_val = "") const {
+        auto it = params.find(name);
+        return it != params.end() ? it->second : default_val;
+    }
 };
 
 struct Response {
@@ -84,12 +90,123 @@ public:
 #endif
     }
 
+    static bool is_pattern_route(const std::string& path) {
+        return path.find('{') != std::string::npos || path.find(':') != std::string::npos;
+    }
+
+    static void split_path_segments(const std::string& s, std::vector<std::string>& segs) {
+        size_t start = 0;
+        while (start < s.size()) {
+            while (start < s.size() && s[start] == '/') ++start;
+            if (start >= s.size()) break;
+            size_t end = s.find('/', start);
+            if (end == std::string::npos) {
+                segs.push_back(s.substr(start));
+                break;
+            } else {
+                segs.push_back(s.substr(start, end - start));
+                start = end + 1;
+            }
+        }
+    }
+
+    static bool match_route_pattern(const std::string& pattern, const std::string& path,
+                                    std::unordered_map<std::string, std::string>& params) {
+        std::vector<std::string> p_segs;
+        std::vector<std::string> a_segs;
+        split_path_segments(pattern, p_segs);
+        split_path_segments(path, a_segs);
+
+        if (p_segs.size() != a_segs.size()) {
+            return false;
+        }
+
+        std::unordered_map<std::string, std::string> captured;
+        for (size_t i = 0; i < p_segs.size(); ++i) {
+            const auto& p = p_segs[i];
+            const auto& a = a_segs[i];
+
+            if (!p.empty() && p.front() == '{' && p.back() == '}') {
+                std::string key = p.substr(1, p.size() - 2);
+                captured[key] = a;
+            } else if (!p.empty() && p.front() == ':') {
+                std::string key = p.substr(1);
+                captured[key] = a;
+            } else if (p != a) {
+                return false;
+            }
+        }
+
+        params = std::move(captured);
+        return true;
+    }
+
     void Get(const std::string& path, Handler handler) {
-        get_routes_[path] = handler;
+        if (is_pattern_route(path)) {
+            get_patterns_.push_back({path, handler});
+        } else {
+            get_routes_[path] = handler;
+        }
     }
 
     void Post(const std::string& path, Handler handler) {
-        post_routes_[path] = handler;
+        if (is_pattern_route(path)) {
+            post_patterns_.push_back({path, handler});
+        } else {
+            post_routes_[path] = handler;
+        }
+    }
+
+    // Direct request dispatcher — allows in-process API testing without TCP sockets
+    void handle_request(Request& req, Response& res) {
+        // Default CORS headers for all responses
+        res.headers["Access-Control-Allow-Origin"] = "*";
+        res.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
+        res.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
+
+        // Handle OPTIONS preflight request
+        if (req.method == "OPTIONS") {
+            res.status = 200;
+            res.set_content("", "text/plain");
+            return;
+        }
+
+        if (req.method == "GET") {
+            auto it = get_routes_.find(req.path);
+            if (it != get_routes_.end()) {
+                it->second(req, res);
+                return;
+            }
+            for (const auto& entry : get_patterns_) {
+                std::unordered_map<std::string, std::string> p;
+                if (match_route_pattern(entry.first, req.path, p)) {
+                    req.params = std::move(p);
+                    entry.second(req, res);
+                    return;
+                }
+            }
+            res.status = 404;
+            res.set_content("{\"status\":\"error\",\"error\":\"Endpoint not found\"}", "application/json");
+        } else if (req.method == "POST") {
+            auto it = post_routes_.find(req.path);
+            if (it != post_routes_.end()) {
+                it->second(req, res);
+                return;
+            }
+            for (const auto& entry : post_patterns_) {
+                std::unordered_map<std::string, std::string> p;
+                if (match_route_pattern(entry.first, req.path, p)) {
+                    req.params = std::move(p);
+                    entry.second(req, res);
+                    return;
+                }
+            }
+            res.status = 404;
+            res.set_content("{\"status\":\"error\",\"error\":\"Endpoint not found\"}", "application/json");
+        } else {
+            res.status = 405;
+            res.set_content("{\"status\":\"error\",\"error\":\"Method Not Allowed\"}", "application/json");
+        }
     }
 
     void stop() {
@@ -267,40 +384,7 @@ private:
         }
 
         Response res;
-        // Default CORS headers for all responses
-        res.headers["Access-Control-Allow-Origin"] = "*";
-        res.headers["Access-Control-Allow-Methods"] = "GET, POST, OPTIONS";
-        res.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization";
-
-        // Handle OPTIONS preflight request
-        if (req.method == "OPTIONS") {
-            res.status = 200;
-            res.set_content("", "text/plain");
-            send_response(client_fd, res);
-            return;
-        }
-
-        if (req.method == "GET") {
-            auto it = get_routes_.find(req.path);
-            if (it != get_routes_.end()) {
-                it->second(req, res);
-            } else {
-                res.status = 404;
-                res.set_content("{\"error\":\"Endpoint not found\"}", "application/json");
-            }
-        } else if (req.method == "POST") {
-            auto it = post_routes_.find(req.path);
-            if (it != post_routes_.end()) {
-                it->second(req, res);
-            } else {
-                res.status = 404;
-                res.set_content("{\"error\":\"Endpoint not found\"}", "application/json");
-            }
-        } else {
-            res.status = 405;
-            res.set_content("{\"error\":\"Method Not Allowed\"}", "application/json");
-        }
-
+        handle_request(req, res);
         send_response(client_fd, res);
     }
 
@@ -389,6 +473,8 @@ private:
     socket_t server_fd_;
     std::unordered_map<std::string, Handler> get_routes_;
     std::unordered_map<std::string, Handler> post_routes_;
+    std::vector<std::pair<std::string, Handler>> get_patterns_;
+    std::vector<std::pair<std::string, Handler>> post_patterns_;
 };
 
 } // namespace http

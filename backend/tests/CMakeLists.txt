@@ -80,3 +80,88 @@ if(WIN32)
 endif()
 
 add_test(NAME ParallelBenchmarkTest COMMAND test_parallel_benchmark)
+
+# Hardware Capability Detection test
+add_executable(test_hardware
+    test_hardware.cpp
+    ../src/hardware_info.cpp
+)
+
+target_include_directories(test_hardware PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_hardware PRIVATE ws2_32)
+endif()
+
+add_test(NAME HardwareTest COMMAND test_hardware)
+
+# Neural Network Surrogate Inference Engine test
+add_executable(test_neural_surrogate
+    test_neural_surrogate.cpp
+    ../src/neural_surrogate.cpp
+)
+
+target_include_directories(test_neural_surrogate PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_neural_surrogate PRIVATE ws2_32)
+endif()
+
+add_test(NAME NeuralSurrogateTest COMMAND test_neural_surrogate)
+
+# Neural Physics Training Pipeline test
+add_executable(test_neural_training
+    test_neural_training.cpp
+    ../src/neural_training.cpp
+    ../src/neural_surrogate.cpp
+    ../src/thermal_fem.cpp
+)
+
+target_include_directories(test_neural_training PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_neural_training PRIVATE ws2_32)
+endif()
+
+add_test(NAME NeuralTrainingTest COMMAND test_neural_training)
+
+# Neural Network API Integration test
+add_executable(test_neural_api
+    test_neural_api.cpp
+    ../src/neural_training.cpp
+    ../src/neural_surrogate.cpp
+    ../src/thermal_fem.cpp
+)
+
+target_include_directories(test_neural_api PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_neural_api PRIVATE ws2_32)
+endif()
+
+add_test(NAME NeuralApiTest COMMAND test_neural_api)
+
+# Embedded System Integration Mock Adapter & REST API test (Task E)
+add_executable(test_embedded_workbench
+    test_embedded_workbench.cpp
+    ../src/embedded_workbench.cpp
+)
+
+target_include_directories(test_embedded_workbench PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_embedded_workbench PRIVATE ws2_32)
+endif()
+
+add_test(NAME EmbeddedWorkbenchTest COMMAND test_embedded_workbench)
+

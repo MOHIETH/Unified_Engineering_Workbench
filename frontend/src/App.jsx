@@ -3,16 +3,22 @@ import { checkBackendHealth } from './services/api';
 import GeometryViewer from './components/GeometryViewer';
 import TemperatureViewer from './components/TemperatureViewer';
 import ThermalAnalysis from './components/ThermalAnalysis';
+import MeshConvergence from './components/MeshConvergence';
+import EmbeddedHardwareViewer from './components/EmbeddedHardwareViewer';
 import PerformanceBenchmark from './components/PerformanceBenchmark';
+import HardwareViewer from './components/HardwareViewer';
+import NeuralSurrogateViewer from './components/NeuralSurrogateViewer';
 import './styles/App.css';
 
 // Nav icons using plain Unicode characters — no extra library needed
 const SECTIONS = [
-  { id: 'geometry',    label: 'Geometry',        icon: '⬡', desc: 'CAD & 3D ASCII STL geometry visualization, inspection, and validation.' },
-  { id: 'thermal',     label: 'Thermal Analysis', icon: '🌡', desc: '1D steady-state thermal FEM solver, analytical validation, and mesh convergence.' },
-  { id: 'performance', label: 'Performance',      icon: '⚡', desc: 'Multi-threaded solver profiling, concurrency metrics, and speedup analysis.' },
-  { id: 'hardware',    label: 'Hardware',         icon: '🖥', desc: 'Hardware capability detection, CPU thread pools, and cache optimization.' },
-  { id: 'neural_net',  label: 'Neural Network',   icon: '◎', desc: 'Surrogate physics models and AI-assisted thermal prediction.' },
+  { id: 'geometry',    label: 'Geometry',                 icon: '⬡', desc: 'CAD & 3D ASCII STL geometry visualization, inspection, and CSV temperature mapping.' },
+  { id: 'thermal',     label: 'Thermal FEA Solver',       icon: '🌡', desc: '1D steady-state thermal finite element analysis, boundary conditions, and solution.' },
+  { id: 'convergence', label: 'Mesh Convergence',         icon: '📈', desc: 'ASME V&V 20 grid refinement study (10, 20, 40, 80 elements), error convergence, and order p.' },
+  { id: 'embedded',    label: 'Embedded Hardware',        icon: '⚡', desc: 'Simulated STM32H7 MCU, Artix-7 FPGA, FTDI JTAG TAP controller telemetry and fault injection.' },
+  { id: 'performance', label: 'Parallel Benchmark',       icon: '⏱', desc: 'Multi-threaded solver profiling, concurrency metrics, Amdahl\'s law, and speedup analysis.' },
+  { id: 'hardware',    label: 'Hardware & Cache',         icon: '🖥', desc: 'Host CPU architecture detection, thread topology, and L1/L2/L3 memory stride benchmarks.' },
+  { id: 'neural_net',  label: 'Neural Network Surrogate', icon: '◎', desc: 'Physics surrogate MLP models and analytical backpropagation benchmark verification.' },
 ];
 
 export default function App() {
@@ -23,6 +29,36 @@ export default function App() {
   const [errorMessage, setErrorMessage] = useState('');
   const [isChecking, setIsChecking] = useState(false);
   const [showDiagnostics, setShowDiagnostics] = useState(false);
+
+  // Sidebar state with localStorage persistence (expanded by default on desktop)
+  const [isSidebarExpanded, setIsSidebarExpanded] = useState(() => {
+    try {
+      const saved = localStorage.getItem('sidebar_expanded');
+      return saved !== null ? JSON.parse(saved) : true;
+    } catch {
+      return true;
+    }
+  });
+
+  // Persist sidebar state
+  useEffect(() => {
+    try {
+      localStorage.setItem('sidebar_expanded', JSON.stringify(isSidebarExpanded));
+    } catch {
+      // Ignore storage errors in private browsing
+    }
+  }, [isSidebarExpanded]);
+
+  // Handle Escape key to close expanded sidebar drawer on small screens
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape' && isSidebarExpanded && window.innerWidth <= 720) {
+        setIsSidebarExpanded(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isSidebarExpanded]);
 
   // Health check function
   const handleCheckConnection = async () => {
@@ -57,13 +93,55 @@ export default function App() {
                                      'Checking…';
 
   return (
-    <div className="workbench-app">
+    <div className={`workbench-app ${isSidebarExpanded ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
+
+      {/* Invisible hover/click trigger area along the far-left edge */}
+      <div
+        className="sidebar-edge-trigger"
+        onClick={() => setIsSidebarExpanded((prev) => !prev)}
+        aria-label={isSidebarExpanded ? 'Close navigation sidebar' : 'Open navigation sidebar'}
+        role="button"
+        tabIndex={0}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            setIsSidebarExpanded((prev) => !prev);
+          }
+        }}
+      />
+
+      {/* Mobile backdrop for drawer mode */}
+      <div
+        className={`sidebar-backdrop ${isSidebarExpanded ? 'active' : ''}`}
+        onClick={() => setIsSidebarExpanded(false)}
+        aria-hidden="true"
+      />
 
       {/* ── Top Header ─────────────────────────────────────────── */}
       <header className="app-header">
-        <div className="header-module-info">
-          <h2 className="header-module-name">{activeMeta.label}</h2>
-          <p className="header-module-desc">{activeMeta.desc}</p>
+        <div className="header-module-info" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
+          {!isSidebarExpanded && (
+            <button
+              onClick={() => setIsSidebarExpanded(true)}
+              title="Expand Sidebar"
+              style={{
+                background: 'var(--bg-light-blue)',
+                border: '1px solid #D0E1FD',
+                borderRadius: '6px',
+                padding: '0.35rem 0.65rem',
+                cursor: 'pointer',
+                fontSize: '0.8rem',
+                color: 'var(--color-primary)',
+                fontWeight: 600,
+              }}
+            >
+              ▶ Modules
+            </button>
+          )}
+          <div>
+            <h2 className="header-module-name">{activeMeta.label}</h2>
+            <p className="header-module-desc">{activeMeta.desc}</p>
+          </div>
         </div>
 
         <div className="header-meta">
@@ -92,9 +170,26 @@ export default function App() {
         {/* Sidebar Navigation */}
         <aside className="nav-sidebar">
           {/* Brand block */}
-          <div className="sidebar-brand">
-            <span className="sidebar-brand-line1">Unified Engineering</span>
-            <span className="sidebar-brand-line2">Workbench</span>
+          <div className="sidebar-brand" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+            <div>
+              <span className="sidebar-brand-line1">Unified Engineering</span>
+              <span className="sidebar-brand-line2">Workbench</span>
+            </div>
+            <button
+              onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
+              title={isSidebarExpanded ? 'Collapse Sidebar' : 'Expand Sidebar'}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+                fontSize: '0.85rem',
+                color: 'var(--text-secondary)',
+                padding: '0.2rem 0.4rem',
+                borderRadius: '4px',
+              }}
+            >
+              ◀
+            </button>
           </div>
 
           <div className="nav-section-label">Modules</div>
@@ -103,10 +198,15 @@ export default function App() {
             <button
               key={section.id}
               className={`nav-item ${activeSection === section.id ? 'active' : ''}`}
-              onClick={() => setActiveSection(section.id)}
+              onClick={() => {
+                setActiveSection(section.id);
+                if (window.innerWidth <= 720) {
+                  setIsSidebarExpanded(false);
+                }
+              }}
               title={section.desc}
             >
-              <span className="nav-item-icon">{section.icon}</span>
+              <span className="nav-item-icon" aria-hidden="true">{section.icon}</span>
               <span className="nav-item-label">{section.label}</span>
             </button>
           ))}
@@ -221,20 +321,33 @@ export default function App() {
             </section>
           )}
 
+          {activeSection === 'convergence' && (
+            <section className="card">
+              <MeshConvergence />
+            </section>
+          )}
+
+          {activeSection === 'embedded' && (
+            <section className="card">
+              <EmbeddedHardwareViewer />
+            </section>
+          )}
+
           {activeSection === 'performance' && (
             <section className="card">
               <PerformanceBenchmark />
             </section>
           )}
 
-          {activeSection !== 'geometry' && activeSection !== 'thermal' && activeSection !== 'performance' && (
+          {activeSection === 'hardware' && (
             <section className="card">
-              <h3 className="card-title">{activeMeta.label} Simulation</h3>
-              <div className="alert alert-info">
-                <strong>Status:</strong> Numerical computation and physics solvers for{' '}
-                {activeMeta.label} will be implemented in subsequent project phases as
-                planned in the assignment roadmap.
-              </div>
+              <HardwareViewer />
+            </section>
+          )}
+
+          {activeSection === 'neural_net' && (
+            <section className="card">
+              <NeuralSurrogateViewer />
             </section>
           )}
         </main>

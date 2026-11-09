@@ -11,6 +11,9 @@ if(MSVC)
     add_compile_options(/W4 /permissive-)
 else()
     add_compile_options(-Wall -Wextra -pedantic)
+    if(MINGW)
+        add_link_options(-static)
+    endif()
 endif()
 
 # Enable testing from root build directory
