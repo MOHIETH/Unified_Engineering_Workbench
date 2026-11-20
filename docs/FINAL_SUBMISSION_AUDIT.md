@@ -69,8 +69,8 @@ Every compiled test suite was executed directly and verified:
 ## 5. Submission Archive Verification
 
 - **Archive Filename:** `CandidateID_Workbench.zip`
-- **File Size:** `23,920,270 bytes` (`22.81 MB`)
-- **SHA-256 Checksum:** `b854d6215b7b8091fef5b469536280708cb24ade415e895a81ce812d608a0cd4`
+- **File Size:** `27,209,793 bytes` (`25.95 MB`)
+- **SHA-256 Checksum:** `78db55ed4b478119094592a155a2ee1085d4325003153ca8d03bc6d2643948bc`
 - **Extraction Validation:** Extracted into clean directory `scratch/temp_clean_verify/CandidateID_Workbench/`. Verified 31 required files, 0 prohibited directories (`node_modules`, `build`, `scratch`), and executed end-to-end API and static server tests with 100% success.
 
 ---
