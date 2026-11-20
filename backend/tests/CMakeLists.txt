@@ -165,3 +165,36 @@ endif()
 
 add_test(NAME EmbeddedWorkbenchTest COMMAND test_embedded_workbench)
 
+# Scalar Backpropagation Benchmark test (Task F)
+add_executable(test_scalar_backprop
+    test_scalar_backprop.cpp
+    ../src/scalar_backprop.cpp
+)
+
+target_include_directories(test_scalar_backprop PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_scalar_backprop PRIVATE ws2_32)
+endif()
+
+add_test(NAME ScalarBackpropTest COMMAND test_scalar_backprop)
+
+# Scalar Backpropagation REST API Integration test (Task F)
+add_executable(test_scalar_backprop_api
+    test_scalar_backprop_api.cpp
+    ../src/scalar_backprop.cpp
+)
+
+target_include_directories(test_scalar_backprop_api PRIVATE
+    ${CMAKE_CURRENT_SOURCE_DIR}/../include
+)
+
+if(WIN32)
+    target_link_libraries(test_scalar_backprop_api PRIVATE ws2_32)
+endif()
+
+add_test(NAME ScalarBackpropApiTest COMMAND test_scalar_backprop_api)
+
+

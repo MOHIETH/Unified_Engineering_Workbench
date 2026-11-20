@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { runScalarBackpropagation } from '../services/api';
 
 // PASS Science Works Task F Mandatory Parameters
 const BENCHMARK_PARAMS = {
@@ -20,21 +21,92 @@ export default function ScalarBackpropagationViewer() {
   const [allPassed, setAllPassed] = useState(true);
   const [selectedStep, setSelectedStep] = useState(null);
   const [activeTab, setActiveTab] = useState('loss_chart'); // 'loss_chart' | 'params_chart' | 'table' | 'math'
+  const [dataSource, setDataSource] = useState('client_simulation'); // 'cpp_backend' | 'client_simulation'
+  const [isLoading, setIsLoading] = useState(false);
+  const [statusMessage, setStatusMessage] = useState('');
+  const [backendError, setBackendError] = useState('');
 
   useEffect(() => {
     runBackpropagation(BENCHMARK_PARAMS);
   }, []);
 
-  const runBackpropagation = (p = params) => {
+  const runBackpropagation = async (p = params) => {
+    setIsLoading(true);
+    setBackendError('');
+
     const x = parseFloat(p.x);
     const y = parseFloat(p.y);
-    let w = parseFloat(p.w0);
-    let b = parseFloat(p.b0);
-    let v = parseFloat(p.v0);
-    let c = parseFloat(p.c0);
+    const w = parseFloat(p.w0);
+    const b = parseFloat(p.b0);
+    const v = parseFloat(p.v0);
+    const c = parseFloat(p.c0);
     const lr = parseFloat(p.lr);
     const eps = parseFloat(p.eps);
     const numSteps = parseInt(p.steps, 10);
+
+    // 1. First attempt execution via native C++ REST API endpoint
+    try {
+      const apiResult = await runScalarBackpropagation({
+        x,
+        y,
+        initial_w: w,
+        initial_b: b,
+        initial_v: v,
+        initial_c: c,
+        learning_rate: lr,
+        epsilon: eps,
+        tolerance: 1e-5,
+        total_updates: numSteps,
+      });
+
+      if (apiResult.ok && apiResult.data && apiResult.data.status === 'ok' && Array.isArray(apiResult.data.trajectory)) {
+        const backendTraj = apiResult.data.trajectory.map(e => ({
+          step: e.step,
+          w: e.w,
+          b: e.b,
+          v: e.v,
+          c: e.c,
+          z: e.z,
+          h: e.h,
+          yHat: e.y_predicted,
+          loss: e.loss,
+          grad_w: e.analytical.dw,
+          grad_b: e.analytical.db,
+          grad_v: e.analytical.dv,
+          grad_c: e.analytical.dc,
+          num_w: e.numerical.dw,
+          num_b: e.numerical.db,
+          num_v: e.numerical.dv,
+          num_c: e.numerical.dc,
+          stepMaxDiff: e.max_grad_error,
+          passed: e.grad_check_passed,
+        }));
+
+        setTrajectory(backendTraj);
+        setMaxGradDiff(apiResult.data.summary?.max_gradient_error ?? 0);
+        setAllPassed(apiResult.data.summary?.all_grad_checks_passed ?? true);
+        setSelectedStep(backendTraj[0]);
+        setDataSource('cpp_backend');
+        setStatusMessage('Computed live by native C++ engine (POST /api/neural/scalar-backprop on 127.0.0.1:8080)');
+        setIsLoading(false);
+        return;
+      } else {
+        setBackendError(apiResult.error || 'C++ backend returned non-OK response. Executing client-side fallback.');
+      }
+    } catch (err) {
+      setBackendError(err.message || 'Network error connecting to C++ engine. Executing client-side fallback.');
+    }
+
+    // 2. Client-side simulation fallback if C++ backend is offline / unreachable
+    runClientSimulation(x, y, w, b, v, c, lr, eps, numSteps);
+    setIsLoading(false);
+  };
+
+  const runClientSimulation = (x, y, initialW, initialB, initialV, initialC, lr, eps, numSteps) => {
+    let w = initialW;
+    let b = initialB;
+    let v = initialV;
+    let c = initialC;
 
     const forward = (wVal, bVal, vVal, cVal) => {
       const z = wVal * x + bVal;
@@ -117,6 +189,8 @@ export default function ScalarBackpropagationViewer() {
     setMaxGradDiff(globalMaxDiff);
     setAllPassed(globalPassed);
     setSelectedStep(newTraj[0]);
+    setDataSource('client_simulation');
+    setStatusMessage('Computed via in-browser JavaScript simulation (C++ backend offline)');
   };
 
   const handleExportCsv = () => {
@@ -316,32 +390,65 @@ export default function ScalarBackpropagationViewer() {
       {/* Top Benchmark Context */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: '1.25rem', flexWrap: 'wrap', gap: '1rem' }}>
         <div>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.6rem', flexWrap: 'wrap' }}>
             <h3 style={{ fontSize: '1.2rem', fontWeight: 700, color: 'var(--text-heading)', margin: 0 }}>
               Task F Mandatory: Scalar Backpropagation Benchmark
             </h3>
-            <span style={{
-              background: '#E6F4EA',
-              color: '#16A36A',
-              border: '1px solid #BDE5C8',
-              fontSize: '0.725rem',
-              fontWeight: 700,
-              padding: '0.2rem 0.55rem',
-              borderRadius: '9999px',
-            }}>
-              ✓ 100% VERIFIED
-            </span>
+            {dataSource === 'cpp_backend' ? (
+              <span style={{
+                background: '#E6F4EA',
+                color: '#16A36A',
+                border: '1px solid #BDE5C8',
+                fontSize: '0.725rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.55rem',
+                borderRadius: '9999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#16A36A' }}></span>
+                ✓ C++ BACKEND ENGINE (LIVE REST API)
+              </span>
+            ) : (
+              <span style={{
+                background: '#FEF3C7',
+                color: '#B45309',
+                border: '1px solid #FDE68A',
+                fontSize: '0.725rem',
+                fontWeight: 700,
+                padding: '0.2rem 0.55rem',
+                borderRadius: '9999px',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '0.35rem',
+              }}>
+                <span style={{ width: '6px', height: '6px', borderRadius: '50%', background: '#D97706' }}></span>
+                ⚡ CLIENT SIMULATION (C++ BACKEND OFFLINE)
+              </span>
+            )}
           </div>
           <p style={{ fontSize: '0.825rem', color: 'var(--text-secondary)', marginTop: '0.25rem', marginBottom: 0 }}>
             Scalar neural network: x = 1, y = 2, h = tanh(wx + b), ŷ = vh + c. Verified with central finite differences (ε = 10⁻⁶, error ≤ 10⁻⁵).
           </p>
+          {statusMessage && (
+            <p style={{
+              fontSize: '0.75rem',
+              color: dataSource === 'cpp_backend' ? '#16A36A' : '#B45309',
+              marginTop: '0.35rem',
+              marginBottom: 0,
+              fontWeight: 600,
+            }}>
+              ℹ {statusMessage}
+            </p>
+          )}
         </div>
 
         <div style={{ display: 'flex', gap: '0.5rem', flexWrap: 'wrap' }}>
           <button
             className="btn-secondary"
             onClick={handleExportCsv}
-            disabled={trajectory.length === 0}
+            disabled={trajectory.length === 0 || isLoading}
             style={{ fontSize: '0.8rem', padding: '0.4rem 0.8rem' }}
           >
             📥 Export Trajectory CSV
@@ -349,9 +456,10 @@ export default function ScalarBackpropagationViewer() {
           <button
             className="btn-primary"
             onClick={() => runBackpropagation(BENCHMARK_PARAMS)}
+            disabled={isLoading}
             style={{ fontSize: '0.8rem', padding: '0.4rem 0.9rem' }}
           >
-            🔄 Rerun Benchmark
+            {isLoading ? '⏳ Computing…' : '🔄 Rerun Benchmark'}
           </button>
         </div>
       </div>

@@ -1,0 +1,81 @@
+{
+  "devices": {
+    "status": "ok",
+    "device_count": 3,
+    "is_simulated": true,
+    "simulation_label": "[SIMULATED HARDWARE - MOCK ADAPTERS]",
+    "devices": [
+      {
+        "id": "mcu-stm32h7",
+        "name": "STM32H753ZI Microcontroller Board",
+        "serial_number": "STM32H7-SN-2026-8819",
+        "firmware_version": "v2.4.1-sim",
+        "device_type": "Microcontroller Board",
+        "state": "DISCONNECTED",
+        "active_fault": "NONE",
+        "last_error": "",
+        "is_simulated": true,
+        "simulation_label": "[SIMULATED HARDWARE]"
+      },
+      {
+        "id": "fpga-artix7",
+        "name": "Xilinx Artix-7 XC7A100T FPGA Board",
+        "serial_number": "XC7A-SN-2026-4402",
+        "firmware_version": "v1.8.0-sim",
+        "device_type": "FPGA Development Board",
+        "state": "DISCONNECTED",
+        "active_fault": "NONE",
+        "last_error": "",
+        "is_simulated": true,
+        "simulation_label": "[SIMULATED HARDWARE]"
+      },
+      {
+        "id": "jtag-ft2232h",
+        "name": "High-Speed JTAG/SWD Debug Adapter",
+        "serial_number": "JTAG-SN-2026-0031",
+        "firmware_version": "v3.1.2-sim",
+        "device_type": "JTAG Debug Adapter",
+        "state": "DISCONNECTED",
+        "active_fault": "NONE",
+        "last_error": "",
+        "is_simulated": true,
+        "simulation_label": "[SIMULATED HARDWARE]"
+      }
+    ]
+  },
+  "telemetry_mcu": {
+    "status": "error",
+    "error": "Endpoint not found"
+  },
+  "specification": {
+    "status": "ok",
+    "is_simulated": true,
+    "simulation_label": "[SIMULATED HARDWARE SPECIFICATION]",
+    "workbench_name": "Modular Embedded Workbench (MCU + FPGA + JTAG)",
+    "revision": "2026.1",
+    "power_distribution": {
+      "host_vbus": "5.0V +/- 5% (USB 2.0 / Type-C)",
+      "mcu_vdd": "3.30V (via onboard LDO)",
+      "fpga_vccaux_vcco": "1.80V (via synchronous buck regulator)",
+      "fpga_vccint": "1.00V core (via synchronous buck regulator)",
+      "grounding": "Unified solid star ground plane (0.0V reference across all boards)"
+    },
+    "level_shifter": {
+      "ic": "Texas Instruments TXS0108E",
+      "type": "8-bit bidirectional with auto-direction sensing",
+      "domain_a": "3.3V (MCU & JTAG side)",
+      "domain_b": "1.8V (FPGA Bank 14/15 side)",
+      "bandwidth_mbps": 110
+    },
+    "jtag_chain": {
+      "topology": "Single scan chain with optional bypass multiplexer",
+      "order": [
+        "JTAG Adapter (Master)",
+        "FPGA (Position 1)",
+        "MCU (Position 2)",
+        "JTAG Adapter (TDO In)"
+      ],
+      "pullup_resistors": "10k Ohm pull-ups on TMS and TDI; 100k Ohm pull-down on TCK"
+    }
+  }
+}

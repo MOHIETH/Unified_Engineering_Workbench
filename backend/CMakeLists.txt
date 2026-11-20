@@ -12,6 +12,7 @@ add_executable(workbench_backend
     src/neural_surrogate.cpp
     src/neural_training.cpp
     src/embedded_workbench.cpp
+    src/scalar_backprop.cpp
 )
 
 # Header include paths

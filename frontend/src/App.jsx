@@ -52,7 +52,7 @@ export default function App() {
   // Handle Escape key to close expanded sidebar drawer on small screens
   useEffect(() => {
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape' && isSidebarExpanded && window.innerWidth <= 720) {
+      if (e.key === 'Escape' && isSidebarExpanded && window.innerWidth <= 860) {
         setIsSidebarExpanded(false);
       }
     };
@@ -95,21 +95,6 @@ export default function App() {
   return (
     <div className={`workbench-app ${isSidebarExpanded ? 'sidebar-expanded' : 'sidebar-collapsed'}`}>
 
-      {/* Invisible hover/click trigger area along the far-left edge */}
-      <div
-        className="sidebar-edge-trigger"
-        onClick={() => setIsSidebarExpanded((prev) => !prev)}
-        aria-label={isSidebarExpanded ? 'Close navigation sidebar' : 'Open navigation sidebar'}
-        role="button"
-        tabIndex={0}
-        onKeyDown={(e) => {
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            setIsSidebarExpanded((prev) => !prev);
-          }
-        }}
-      />
-
       {/* Mobile backdrop for drawer mode */}
       <div
         className={`sidebar-backdrop ${isSidebarExpanded ? 'active' : ''}`}
@@ -117,47 +102,47 @@ export default function App() {
         aria-hidden="true"
       />
 
-      {/* ── Top Header ─────────────────────────────────────────── */}
+      {/* ── Top Header Bar ─────────────────────────────────────────── */}
       <header className="app-header">
-        <div className="header-module-info" style={{ display: 'flex', alignItems: 'center', gap: '0.75rem' }}>
-          {!isSidebarExpanded && (
-            <button
-              onClick={() => setIsSidebarExpanded(true)}
-              title="Expand Sidebar"
-              style={{
-                background: 'var(--bg-light-blue)',
-                border: '1px solid #D0E1FD',
-                borderRadius: '6px',
-                padding: '0.35rem 0.65rem',
-                cursor: 'pointer',
-                fontSize: '0.8rem',
-                color: 'var(--color-primary)',
-                fontWeight: 600,
-              }}
-            >
-              ▶ Modules
-            </button>
-          )}
-          <div>
-            <h2 className="header-module-name">{activeMeta.label}</h2>
-            <p className="header-module-desc">{activeMeta.desc}</p>
+        <div className="header-left">
+          {/* Navigation Drawer Toggle Button */}
+          <button
+            className="sidebar-toggle-btn"
+            onClick={() => setIsSidebarExpanded(prev => !prev)}
+            title={isSidebarExpanded ? 'Collapse Navigation Sidebar' : 'Open Navigation Sidebar'}
+            aria-label={isSidebarExpanded ? 'Collapse Navigation Sidebar' : 'Open Navigation Sidebar'}
+          >
+            <span className="toggle-icon" aria-hidden="true">{isSidebarExpanded ? '◀' : '☰'}</span>
+            <span className="toggle-label">{isSidebarExpanded ? 'Collapse' : 'Modules'}</span>
+          </button>
+
+          {/* Module Title & Breadcrumbs */}
+          <div className="header-title-block">
+            <div className="header-breadcrumbs">
+              <span className="breadcrumb-root">Workbench</span>
+              <span className="breadcrumb-separator">/</span>
+              <h1 className="header-module-name">{activeMeta.label}</h1>
+            </div>
+            <p className="header-module-desc" title={activeMeta.desc}>{activeMeta.desc}</p>
           </div>
         </div>
 
-        <div className="header-meta">
-          <span className="app-version">v0.1.0</span>
+        {/* Header Right Meta & System Status */}
+        <div className="header-right">
+          <span className="app-version-badge" title="Unified Engineering Workbench Release Version">v0.1.0</span>
 
-          {/* Backend status indicator */}
-          <div className={`status-pill ${connectionStatus}`}>
+          {/* C++ Backend Health Status Pill */}
+          <div className={`status-pill ${connectionStatus}`} title={`Backend Status: ${connectionStatus}`}>
             <span className="status-dot" />
-            <span>{statusLabel}</span>
+            <span className="status-label-text">{statusLabel}</span>
           </div>
 
-          {/* Manual re-check button */}
+          {/* Manual Connection Check Button */}
           <button
-            className="btn-primary"
+            className="btn-primary btn-check-conn"
             onClick={handleCheckConnection}
             disabled={isChecking}
+            title="Ping C++ REST Backend at http://127.0.0.1:8080/api/health"
           >
             {isChecking ? 'Connecting…' : 'Check Connection'}
           </button>
@@ -169,145 +154,153 @@ export default function App() {
 
         {/* Sidebar Navigation */}
         <aside className="nav-sidebar">
-          {/* Brand block */}
-          <div className="sidebar-brand" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <div>
-              <span className="sidebar-brand-line1">Unified Engineering</span>
-              <span className="sidebar-brand-line2">Workbench</span>
+          {/* Brand header */}
+          <div className="sidebar-brand">
+            <div className="brand-badge">
+              <span className="brand-logo-glyph">⬡</span>
+              <div className="brand-title-wrap">
+                <span className="brand-title">Unified Engineering</span>
+                <span className="brand-subtitle">Workbench</span>
+              </div>
             </div>
             <button
-              onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
-              title={isSidebarExpanded ? 'Collapse Sidebar' : 'Expand Sidebar'}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                cursor: 'pointer',
-                fontSize: '0.85rem',
-                color: 'var(--text-secondary)',
-                padding: '0.2rem 0.4rem',
-                borderRadius: '4px',
-              }}
+              className="sidebar-close-btn"
+              onClick={() => setIsSidebarExpanded(false)}
+              title="Collapse Sidebar"
+              aria-label="Collapse Sidebar"
             >
-              ◀
+              ✕
             </button>
           </div>
 
-          <div className="nav-section-label">Modules</div>
+          <div className="nav-section-label">MODULES</div>
 
-          {SECTIONS.map((section) => (
-            <button
-              key={section.id}
-              className={`nav-item ${activeSection === section.id ? 'active' : ''}`}
-              onClick={() => {
-                setActiveSection(section.id);
-                if (window.innerWidth <= 720) {
-                  setIsSidebarExpanded(false);
-                }
-              }}
-              title={section.desc}
-            >
-              <span className="nav-item-icon" aria-hidden="true">{section.icon}</span>
-              <span className="nav-item-label">{section.label}</span>
-            </button>
-          ))}
+          <nav className="nav-items-list" aria-label="Workbench Modules">
+            {SECTIONS.map((section) => (
+              <button
+                key={section.id}
+                className={`nav-item ${activeSection === section.id ? 'active' : ''}`}
+                onClick={() => {
+                  setActiveSection(section.id);
+                  if (window.innerWidth <= 860) {
+                    setIsSidebarExpanded(false);
+                  }
+                }}
+                title={section.desc}
+              >
+                <span className="nav-item-icon" aria-hidden="true">{section.icon}</span>
+                <span className="nav-item-label">{section.label}</span>
+              </button>
+            ))}
+          </nav>
         </aside>
 
         {/* Content Area */}
         <main className="workbench-content">
 
-          {/* Engine Diagnostics card (collapsible) */}
-          <section className="card">
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '0.5rem' }}>
-              <div>
-                <h3 className="card-title" style={{ marginBottom: '0.15rem' }}>
-                  {activeMeta.label} Module
-                </h3>
-                <p className="card-description" style={{ marginBottom: 0 }}>
-                  {activeMeta.desc}
-                </p>
-              </div>
+          {/* Compact Engine Status & Diagnostics Strip */}
+          <section className="engine-status-strip">
+            <div className="engine-status-left">
+              <span className="engine-badge">
+                <span
+                  className="engine-status-dot"
+                  style={{
+                    backgroundColor:
+                      connectionStatus === 'online'  ? 'var(--status-online)' :
+                      connectionStatus === 'offline' ? 'var(--status-offline)' :
+                                                       'var(--status-loading)',
+                  }}
+                />
+                <span className="engine-status-text">
+                  REST Engine: {connectionStatus === 'online' ? 'Active (127.0.0.1:8080)' : connectionStatus === 'offline' ? 'Offline' : 'Connecting...'}
+                </span>
+              </span>
 
-              <button
-                className="btn-diag-toggle"
-                onClick={() => setShowDiagnostics(!showDiagnostics)}
-              >
-                {showDiagnostics ? '▲ Hide Diagnostics' : '▼ Engine Diagnostics'}
-              </button>
+              {connectionStatus === 'online' && healthData?.latencyMs !== undefined && (
+                <span className="engine-latency-tag">
+                  {healthData.latencyMs} ms
+                </span>
+              )}
             </div>
 
-            {/* Collapsible Backend Diagnostics */}
-            {showDiagnostics && (
-              <div style={{ marginTop: '1rem', borderTop: '1px solid var(--border-color)', paddingTop: '1rem' }}>
-                <h4 style={{ fontSize: '0.85rem', fontWeight: 700, marginBottom: '0.5rem', color: 'var(--color-primary)' }}>
-                  Backend REST Engine Status
-                </h4>
-
-                {connectionStatus === 'online' && healthData?.data && (
-                  <div className="diagnostic-grid">
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">Service</div>
-                      <div className="diagnostic-value">{healthData.data.service}</div>
-                    </div>
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">Engine Version</div>
-                      <div className="diagnostic-value">v{healthData.data.version}</div>
-                    </div>
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">C++ Standard</div>
-                      <div className="diagnostic-value">C++{healthData.data.cpp_standard}</div>
-                    </div>
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">Compiler</div>
-                      <div className="diagnostic-value">{healthData.data.compiler}</div>
-                    </div>
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">Latency</div>
-                      <div className="diagnostic-value">{healthData.latencyMs} ms</div>
-                    </div>
-                    <div className="diagnostic-item">
-                      <div className="diagnostic-label">Last Checked</div>
-                      <div className="diagnostic-value">{healthData.checkedAt}</div>
-                    </div>
-                  </div>
-                )}
-
-                {connectionStatus === 'offline' && (
-                  <div className="alert alert-error">
-                    <strong>Backend Offline:</strong>{' '}
-                    {errorMessage || 'Could not connect to http://127.0.0.1:8080/api/health'}
-                  </div>
-                )}
-
-                {connectionStatus === 'loading' && (
-                  <div className="alert alert-info">Checking C++ backend…</div>
-                )}
-              </div>
-            )}
+            <button
+              className="btn-diag-toggle"
+              onClick={() => setShowDiagnostics(!showDiagnostics)}
+              aria-expanded={showDiagnostics}
+              title="Toggle detailed C++ backend engine diagnostic telemetry"
+            >
+              <span>⚙️ Diagnostics</span>
+              <span className="diag-chevron">{showDiagnostics ? '▲' : '▼'}</span>
+            </button>
           </section>
+
+          {/* Collapsible Backend Diagnostics Panel */}
+          {showDiagnostics && (
+            <section className="card diagnostics-panel">
+              <h4 className="diagnostics-panel-title">
+                Backend REST Engine Health &amp; Runtime Environment
+              </h4>
+
+              {connectionStatus === 'online' && healthData?.data && (
+                <div className="diagnostic-grid">
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">Service</div>
+                    <div className="diagnostic-value">{healthData.data.service}</div>
+                  </div>
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">Engine Version</div>
+                    <div className="diagnostic-value">v{healthData.data.version}</div>
+                  </div>
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">C++ Standard</div>
+                    <div className="diagnostic-value">C++{healthData.data.cpp_standard}</div>
+                  </div>
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">Compiler</div>
+                    <div className="diagnostic-value">{healthData.data.compiler}</div>
+                  </div>
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">Latency</div>
+                    <div className="diagnostic-value">{healthData.latencyMs} ms</div>
+                  </div>
+                  <div className="diagnostic-item">
+                    <div className="diagnostic-label">Last Checked</div>
+                    <div className="diagnostic-value">{healthData.checkedAt}</div>
+                  </div>
+                </div>
+              )}
+
+              {connectionStatus === 'offline' && (
+                <div className="alert alert-error">
+                  <strong>Backend Offline:</strong>{' '}
+                  {errorMessage || 'Could not connect to http://127.0.0.1:8080/api/health'}
+                </div>
+              )}
+
+              {connectionStatus === 'loading' && (
+                <div className="alert alert-info">Checking C++ backend…</div>
+              )}
+            </section>
+          )}
 
           {/* Module-Specific Content */}
           {activeSection === 'geometry' && (
-            <section className="card">
+            <section className="card workspace-card">
               {/* Task B Part 1 vs Part 2 Sub-Tab Toggle */}
-              <div style={{
-                display: 'flex',
-                gap: '0.6rem',
-                marginBottom: '1.25rem',
-                paddingBottom: '0.85rem',
-                borderBottom: '1px solid var(--border-color)',
-                flexWrap: 'wrap',
-              }}>
+              <div className="tab-segmented-control">
                 <button
-                  className={geometrySubTab === 'stl' ? 'btn-primary' : 'btn-secondary'}
+                  className={`tab-segment-btn ${geometrySubTab === 'stl' ? 'active' : ''}`}
                   onClick={() => setGeometrySubTab('stl')}
                 >
-                  ⬡ 3D ASCII STL Surface Mesh
+                  <span className="tab-segment-icon">⬡</span>
+                  <span>3D ASCII STL Surface Mesh</span>
                 </button>
                 <button
-                  className={geometrySubTab === 'temperature' ? 'btn-primary' : 'btn-secondary'}
+                  className={`tab-segment-btn ${geometrySubTab === 'temperature' ? 'active' : ''}`}
                   onClick={() => setGeometrySubTab('temperature')}
                 >
-                  🌡 3D Temperature Point Cloud (CSV)
+                  <span className="tab-segment-icon">🌡</span>
+                  <span>3D Temperature Point Cloud (CSV)</span>
                 </button>
               </div>
 
@@ -316,37 +309,37 @@ export default function App() {
           )}
 
           {activeSection === 'thermal' && (
-            <section className="card">
+            <section className="card workspace-card">
               <ThermalAnalysis />
             </section>
           )}
 
           {activeSection === 'convergence' && (
-            <section className="card">
+            <section className="card workspace-card">
               <MeshConvergence />
             </section>
           )}
 
           {activeSection === 'embedded' && (
-            <section className="card">
+            <section className="card workspace-card">
               <EmbeddedHardwareViewer />
             </section>
           )}
 
           {activeSection === 'performance' && (
-            <section className="card">
+            <section className="card workspace-card">
               <PerformanceBenchmark />
             </section>
           )}
 
           {activeSection === 'hardware' && (
-            <section className="card">
+            <section className="card workspace-card">
               <HardwareViewer />
             </section>
           )}
 
           {activeSection === 'neural_net' && (
-            <section className="card">
+            <section className="card workspace-card">
               <NeuralSurrogateViewer />
             </section>
           )}

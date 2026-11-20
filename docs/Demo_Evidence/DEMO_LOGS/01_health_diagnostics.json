@@ -1,0 +1,7 @@
+{
+  "status": "ok",
+  "service": "Unified Engineering Workbench Backend",
+  "version": "0.1.0",
+  "cpp_standard": 201703,
+  "compiler": "GCC 16.2.0"
+}

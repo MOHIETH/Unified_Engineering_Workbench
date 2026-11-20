@@ -1,0 +1,892 @@
+{
+  "status": "ok",
+  "format": "Temperature CSV",
+  "node_count": 125,
+  "bounds": {
+    "min_x": 0,
+    "max_x": 1,
+    "min_y": 0,
+    "max_y": 1,
+    "min_z": 0,
+    "max_z": 1,
+    "min_temp": 20,
+    "max_temp": 100
+  },
+  "nodes": [
+    {
+      "node_id": 1,
+      "x": 0,
+      "y": 0,
+      "z": 0,
+      "temperature": 20
+    },
+    {
+      "node_id": 2,
+      "x": 0.25,
+      "y": 0,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 3,
+      "x": 0.5,
+      "y": 0,
+      "z": 0,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 4,
+      "x": 0.75,
+      "y": 0,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 5,
+      "x": 1,
+      "y": 0,
+      "z": 0,
+      "temperature": 20
+    },
+    {
+      "node_id": 6,
+      "x": 0,
+      "y": 0.25,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 7,
+      "x": 0.25,
+      "y": 0.25,
+      "z": 0,
+      "temperature": 60
+    },
+    {
+      "node_id": 8,
+      "x": 0.5,
+      "y": 0.25,
+      "z": 0,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 9,
+      "x": 0.75,
+      "y": 0.25,
+      "z": 0,
+      "temperature": 60
+    },
+    {
+      "node_id": 10,
+      "x": 1,
+      "y": 0.25,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 11,
+      "x": 0,
+      "y": 0.5,
+      "z": 0,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 12,
+      "x": 0.25,
+      "y": 0.5,
+      "z": 0,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 13,
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 14,
+      "x": 0.75,
+      "y": 0.5,
+      "z": 0,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 15,
+      "x": 1,
+      "y": 0.5,
+      "z": 0,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 16,
+      "x": 0,
+      "y": 0.75,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 17,
+      "x": 0.25,
+      "y": 0.75,
+      "z": 0,
+      "temperature": 60
+    },
+    {
+      "node_id": 18,
+      "x": 0.5,
+      "y": 0.75,
+      "z": 0,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 19,
+      "x": 0.75,
+      "y": 0.75,
+      "z": 0,
+      "temperature": 60
+    },
+    {
+      "node_id": 20,
+      "x": 1,
+      "y": 0.75,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 21,
+      "x": 0,
+      "y": 1,
+      "z": 0,
+      "temperature": 20
+    },
+    {
+      "node_id": 22,
+      "x": 0.25,
+      "y": 1,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 23,
+      "x": 0.5,
+      "y": 1,
+      "z": 0,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 24,
+      "x": 0.75,
+      "y": 1,
+      "z": 0,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 25,
+      "x": 1,
+      "y": 1,
+      "z": 0,
+      "temperature": 20
+    },
+    {
+      "node_id": 26,
+      "x": 0,
+      "y": 0,
+      "z": 0.25,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 27,
+      "x": 0.25,
+      "y": 0,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 28,
+      "x": 0.5,
+      "y": 0,
+      "z": 0.25,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 29,
+      "x": 0.75,
+      "y": 0,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 30,
+      "x": 1,
+      "y": 0,
+      "z": 0.25,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 31,
+      "x": 0,
+      "y": 0.25,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 32,
+      "x": 0.25,
+      "y": 0.25,
+      "z": 0.25,
+      "temperature": 84
+    },
+    {
+      "node_id": 33,
+      "x": 0.5,
+      "y": 0.25,
+      "z": 0.25,
+      "temperature": 96
+    },
+    {
+      "node_id": 34,
+      "x": 0.75,
+      "y": 0.25,
+      "z": 0.25,
+      "temperature": 84
+    },
+    {
+      "node_id": 35,
+      "x": 1,
+      "y": 0.25,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 36,
+      "x": 0,
+      "y": 0.5,
+      "z": 0.25,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 37,
+      "x": 0.25,
+      "y": 0.5,
+      "z": 0.25,
+      "temperature": 96
+    },
+    {
+      "node_id": 38,
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.25,
+      "temperature": 100
+    },
+    {
+      "node_id": 39,
+      "x": 0.75,
+      "y": 0.5,
+      "z": 0.25,
+      "temperature": 96
+    },
+    {
+      "node_id": 40,
+      "x": 1,
+      "y": 0.5,
+      "z": 0.25,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 41,
+      "x": 0,
+      "y": 0.75,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 42,
+      "x": 0.25,
+      "y": 0.75,
+      "z": 0.25,
+      "temperature": 84
+    },
+    {
+      "node_id": 43,
+      "x": 0.5,
+      "y": 0.75,
+      "z": 0.25,
+      "temperature": 96
+    },
+    {
+      "node_id": 44,
+      "x": 0.75,
+      "y": 0.75,
+      "z": 0.25,
+      "temperature": 84
+    },
+    {
+      "node_id": 45,
+      "x": 1,
+      "y": 0.75,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 46,
+      "x": 0,
+      "y": 1,
+      "z": 0.25,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 47,
+      "x": 0.25,
+      "y": 1,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 48,
+      "x": 0.5,
+      "y": 1,
+      "z": 0.25,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 49,
+      "x": 0.75,
+      "y": 1,
+      "z": 0.25,
+      "temperature": 60
+    },
+    {
+      "node_id": 50,
+      "x": 1,
+      "y": 1,
+      "z": 0.25,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 51,
+      "x": 0,
+      "y": 0,
+      "z": 0.5,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 52,
+      "x": 0.25,
+      "y": 0,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 53,
+      "x": 0.5,
+      "y": 0,
+      "z": 0.5,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 54,
+      "x": 0.75,
+      "y": 0,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 55,
+      "x": 1,
+      "y": 0,
+      "z": 0.5,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 56,
+      "x": 0,
+      "y": 0.25,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 57,
+      "x": 0.25,
+      "y": 0.25,
+      "z": 0.5,
+      "temperature": 96
+    },
+    {
+      "node_id": 58,
+      "x": 0.5,
+      "y": 0.25,
+      "z": 0.5,
+      "temperature": 100
+    },
+    {
+      "node_id": 59,
+      "x": 0.75,
+      "y": 0.25,
+      "z": 0.5,
+      "temperature": 96
+    },
+    {
+      "node_id": 60,
+      "x": 1,
+      "y": 0.25,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 61,
+      "x": 0,
+      "y": 0.5,
+      "z": 0.5,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 62,
+      "x": 0.25,
+      "y": 0.5,
+      "z": 0.5,
+      "temperature": 100
+    },
+    {
+      "node_id": 63,
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.5,
+      "temperature": 100
+    },
+    {
+      "node_id": 64,
+      "x": 0.75,
+      "y": 0.5,
+      "z": 0.5,
+      "temperature": 100
+    },
+    {
+      "node_id": 65,
+      "x": 1,
+      "y": 0.5,
+      "z": 0.5,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 66,
+      "x": 0,
+      "y": 0.75,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 67,
+      "x": 0.25,
+      "y": 0.75,
+      "z": 0.5,
+      "temperature": 96
+    },
+    {
+      "node_id": 68,
+      "x": 0.5,
+      "y": 0.75,
+      "z": 0.5,
+      "temperature": 100
+    },
+    {
+      "node_id": 69,
+      "x": 0.75,
+      "y": 0.75,
+      "z": 0.5,
+      "temperature": 96
+    },
+    {
+      "node_id": 70,
+      "x": 1,
+      "y": 0.75,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 71,
+      "x": 0,
+      "y": 1,
+      "z": 0.5,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 72,
+      "x": 0.25,
+      "y": 1,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 73,
+      "x": 0.5,
+      "y": 1,
+      "z": 0.5,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 74,
+      "x": 0.75,
+      "y": 1,
+      "z": 0.5,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 75,
+      "x": 1,
+      "y": 1,
+      "z": 0.5,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 76,
+      "x": 0,
+      "y": 0,
+      "z": 0.75,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 77,
+      "x": 0.25,
+      "y": 0,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 78,
+      "x": 0.5,
+      "y": 0,
+      "z": 0.75,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 79,
+      "x": 0.75,
+      "y": 0,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 80,
+      "x": 1,
+      "y": 0,
+      "z": 0.75,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 81,
+      "x": 0,
+      "y": 0.25,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 82,
+      "x": 0.25,
+      "y": 0.25,
+      "z": 0.75,
+      "temperature": 84
+    },
+    {
+      "node_id": 83,
+      "x": 0.5,
+      "y": 0.25,
+      "z": 0.75,
+      "temperature": 96
+    },
+    {
+      "node_id": 84,
+      "x": 0.75,
+      "y": 0.25,
+      "z": 0.75,
+      "temperature": 84
+    },
+    {
+      "node_id": 85,
+      "x": 1,
+      "y": 0.25,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 86,
+      "x": 0,
+      "y": 0.5,
+      "z": 0.75,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 87,
+      "x": 0.25,
+      "y": 0.5,
+      "z": 0.75,
+      "temperature": 96
+    },
+    {
+      "node_id": 88,
+      "x": 0.5,
+      "y": 0.5,
+      "z": 0.75,
+      "temperature": 100
+    },
+    {
+      "node_id": 89,
+      "x": 0.75,
+      "y": 0.5,
+      "z": 0.75,
+      "temperature": 96
+    },
+    {
+      "node_id": 90,
+      "x": 1,
+      "y": 0.5,
+      "z": 0.75,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 91,
+      "x": 0,
+      "y": 0.75,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 92,
+      "x": 0.25,
+      "y": 0.75,
+      "z": 0.75,
+      "temperature": 84
+    },
+    {
+      "node_id": 93,
+      "x": 0.5,
+      "y": 0.75,
+      "z": 0.75,
+      "temperature": 96
+    },
+    {
+      "node_id": 94,
+      "x": 0.75,
+      "y": 0.75,
+      "z": 0.75,
+      "temperature": 84
+    },
+    {
+      "node_id": 95,
+      "x": 1,
+      "y": 0.75,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 96,
+      "x": 0,
+      "y": 1,
+      "z": 0.75,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 97,
+      "x": 0.25,
+      "y": 1,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 98,
+      "x": 0.5,
+      "y": 1,
+      "z": 0.75,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 99,
+      "x": 0.75,
+      "y": 1,
+      "z": 0.75,
+      "temperature": 60
+    },
+    {
+      "node_id": 100,
+      "x": 1,
+      "y": 1,
+      "z": 0.75,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 101,
+      "x": 0,
+      "y": 0,
+      "z": 1,
+      "temperature": 20
+    },
+    {
+      "node_id": 102,
+      "x": 0.25,
+      "y": 0,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 103,
+      "x": 0.5,
+      "y": 0,
+      "z": 1,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 104,
+      "x": 0.75,
+      "y": 0,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 105,
+      "x": 1,
+      "y": 0,
+      "z": 1,
+      "temperature": 20
+    },
+    {
+      "node_id": 106,
+      "x": 0,
+      "y": 0.25,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 107,
+      "x": 0.25,
+      "y": 0.25,
+      "z": 1,
+      "temperature": 60
+    },
+    {
+      "node_id": 108,
+      "x": 0.5,
+      "y": 0.25,
+      "z": 1,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 109,
+      "x": 0.75,
+      "y": 0.25,
+      "z": 1,
+      "temperature": 60
+    },
+    {
+      "node_id": 110,
+      "x": 1,
+      "y": 0.25,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 111,
+      "x": 0,
+      "y": 0.5,
+      "z": 1,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 112,
+      "x": 0.25,
+      "y": 0.5,
+      "z": 1,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 113,
+      "x": 0.5,
+      "y": 0.5,
+      "z": 1,
+      "temperature": 82.67
+    },
+    {
+      "node_id": 114,
+      "x": 0.75,
+      "y": 0.5,
+      "z": 1,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 115,
+      "x": 1,
+      "y": 0.5,
+      "z": 1,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 116,
+      "x": 0,
+      "y": 0.75,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 117,
+      "x": 0.25,
+      "y": 0.75,
+      "z": 1,
+      "temperature": 60
+    },
+    {
+      "node_id": 118,
+      "x": 0.5,
+      "y": 0.75,
+      "z": 1,
+      "temperature": 70.67
+    },
+    {
+      "node_id": 119,
+      "x": 0.75,
+      "y": 0.75,
+      "z": 1,
+      "temperature": 60
+    },
+    {
+      "node_id": 120,
+      "x": 1,
+      "y": 0.75,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 121,
+      "x": 0,
+      "y": 1,
+      "z": 1,
+      "temperature": 20
+    },
+    {
+      "node_id": 122,
+      "x": 0.25,
+      "y": 1,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 123,
+      "x": 0.5,
+      "y": 1,
+      "z": 1,
+      "temperature": 46.67
+    },
+    {
+      "node_id": 124,
+      "x": 0.75,
+      "y": 1,
+      "z": 1,
+      "temperature": 38.67
+    },
+    {
+      "node_id": 125,
+      "x": 1,
+      "y": 1,
+      "z": 1,
+      "temperature": 20
+    }
+  ]
+}

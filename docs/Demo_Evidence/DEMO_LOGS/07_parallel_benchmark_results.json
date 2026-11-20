@@ -1,0 +1,135 @@
+{
+  "status": "ok",
+  "service": "Multicore Thermal FEM Benchmark",
+  "configuration": {
+    "cases": 100,
+    "elements": 40,
+    "repetitions": 5,
+    "warmup_runs": 1,
+    "seed": 42,
+    "worker_counts": [
+      1,
+      2,
+      4
+    ]
+  },
+  "system_info": {
+    "hardware_concurrency": 8,
+    "compiler": "GCC 16.2.0",
+    "cpp_standard": "C++201703",
+    "os": "Windows x64",
+    "build_mode": "Debug"
+  },
+  "serial_timing": {
+    "worker_count": 0,
+    "median_ms": 32.8059,
+    "median_time_ms": 32.8059,
+    "min_ms": 28.5084,
+    "min_time_ms": 28.5084,
+    "max_ms": 39.6644,
+    "max_time_ms": 39.6644,
+    "speedup": 1,
+    "efficiency": 1,
+    "raw_times_ms": [
+      28.5084,
+      33.7895,
+      30.3807,
+      39.6644,
+      32.8059
+    ]
+  },
+  "parallel_timings": [
+    {
+      "worker_count": 1,
+      "median_ms": 32.8898,
+      "median_time_ms": 32.8898,
+      "min_ms": 30.6715,
+      "min_time_ms": 30.6715,
+      "max_ms": 51.242,
+      "max_time_ms": 51.242,
+      "speedup": 0.9974,
+      "efficiency": 0.9974,
+      "raw_times_ms": [
+        32.8898,
+        31.4122,
+        51.242,
+        46.3909,
+        30.6715
+      ]
+    },
+    {
+      "worker_count": 2,
+      "median_ms": 21.832,
+      "median_time_ms": 21.832,
+      "min_ms": 20.9726,
+      "min_time_ms": 20.9726,
+      "max_ms": 28.1187,
+      "max_time_ms": 28.1187,
+      "speedup": 1.5027,
+      "efficiency": 0.7513,
+      "raw_times_ms": [
+        28.1187,
+        22.1054,
+        20.9726,
+        21.832,
+        21.1491
+      ]
+    },
+    {
+      "worker_count": 4,
+      "median_ms": 13.7511,
+      "median_time_ms": 13.7511,
+      "min_ms": 11.4133,
+      "min_time_ms": 11.4133,
+      "max_ms": 15.2311,
+      "max_time_ms": 15.2311,
+      "speedup": 2.3857,
+      "efficiency": 0.5964,
+      "raw_times_ms": [
+        13.1361,
+        13.7511,
+        15.2311,
+        14.5285,
+        11.4133
+      ]
+    }
+  ],
+  "verification": {
+    "passed": true,
+    "cases_checked": 100,
+    "max_temperature_diff_C": 0,
+    "tolerance_C": 1e-8
+  },
+  "sample_cases": [
+    {
+      "case_id": 1,
+      "max_temperature_C": 106.2396,
+      "midpoint_temperature_C": 93.706,
+      "max_error_C": 0.0217
+    },
+    {
+      "case_id": 2,
+      "max_temperature_C": 161.6389,
+      "midpoint_temperature_C": 156.4186,
+      "max_error_C": 0.061
+    },
+    {
+      "case_id": 3,
+      "max_temperature_C": 108.7019,
+      "midpoint_temperature_C": 97.2213,
+      "max_error_C": 0.0239
+    },
+    {
+      "case_id": 4,
+      "max_temperature_C": 158.5696,
+      "midpoint_temperature_C": 153.2254,
+      "max_error_C": 0.059
+    },
+    {
+      "case_id": 5,
+      "max_temperature_C": 510.7001,
+      "midpoint_temperature_C": 508.2624,
+      "max_error_C": 0.2811
+    }
+  ]
+}

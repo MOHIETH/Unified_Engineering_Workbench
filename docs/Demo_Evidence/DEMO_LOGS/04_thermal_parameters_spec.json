@@ -1,0 +1,17 @@
+{
+  "governing_equation": "-d/dx (k * A * dT/dx) = q * A",
+  "length_m": 1,
+  "cross_section_area_m2": 0.0001,
+  "thermal_conductivity_W_per_mK": 10,
+  "volumetric_heat_generation_W_per_m3": 10000,
+  "boundary_condition_left_x0": {
+    "type": "Dirichlet",
+    "temperature_C": 100
+  },
+  "boundary_condition_right_xL": {
+    "type": "Dirichlet",
+    "temperature_C": 20
+  },
+  "discretization": "Linear 2-node 1D elements (N=40, 41 nodes)",
+  "analytical_solution_formula": "T(x) = T_left + (T_right - T_left)*(x/L) + (q/(2k))*x*(L-x)"
+}

@@ -1,0 +1,35 @@
+{
+  "summary": {
+    "initial_loss": 1.18254182,
+    "final_loss": 0,
+    "loss_reduction_pct": 100,
+    "max_gradient_error": 1.6072299e-10,
+    "all_grad_checks_passed": true,
+    "total_recorded_states": 101
+  },
+  "step_0_forward_backward": {
+    "step": 0,
+    "w": 0.5,
+    "b": 0,
+    "v": 1,
+    "c": 0,
+    "z": 0.5,
+    "h": 0.46211716,
+    "y_predicted": 0.46211716,
+    "loss": 1.18254182,
+    "analytical": {
+      "dw": -1.20946448,
+      "db": -1.20946448,
+      "dv": -0.71068205,
+      "dc": -1.53788284
+    },
+    "numerical": {
+      "dw": -1.20946448,
+      "db": -1.20946448,
+      "dv": -0.71068205,
+      "dc": -1.53788284
+    },
+    "max_grad_error": 1.13018928e-10,
+    "grad_check_passed": true
+  }
+}

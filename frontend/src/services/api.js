@@ -5,8 +5,64 @@
  *          and the local C++ backend engine.
  */
 
-const API_BASE = '/api';
-const DIRECT_BACKEND_URL = 'http://127.0.0.1:8080/api';
+const BACKEND_PORT = 8080;
+
+// Resolve API base URL:
+// - In Vite development mode ('import.meta.env.DEV'), uses '/api' to leverage Vite's dev proxy.
+// - In production/standalone builds (served via static server on port 5173), direct requests to the C++ backend on port 8080.
+// - If the app is served directly from port 8080, '/api' is used.
+export const API_BASE = (typeof window !== 'undefined' && window.location.port === String(BACKEND_PORT))
+  ? '/api'
+  : (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.DEV)
+    ? '/api'
+    : `http://${(typeof window !== 'undefined' && window.location.hostname) || '127.0.0.1'}:${BACKEND_PORT}/api`;
+
+/**
+ * Core API request helper.
+ * Validates HTTP status and JSON content-type to prevent HTML/proxy errors.
+ *
+ * @param {string} endpoint - API path relative to API_BASE (e.g. '/health')
+ * @param {RequestInit} [options] - Fetch options (method, headers, body)
+ * @returns {Promise<{ok: boolean, status: number, data?: any, error?: string}>}
+ */
+async function requestApi(endpoint, options = {}) {
+  const url = `${API_BASE}${endpoint}`;
+  let response;
+
+  try {
+    response = await fetch(url, options);
+  } catch (err) {
+    throw new Error(
+      `Cannot connect to C++ backend at ${url}. Please ensure the backend executable is running on port ${BACKEND_PORT}. (${err.message})`
+    );
+  }
+
+  const contentType = response.headers.get('content-type') || '';
+  const isJson = contentType.includes('application/json');
+
+  if (!isJson) {
+    throw new Error(
+      `Backend at ${url} returned unexpected Content-Type '${contentType}' (HTTP ${response.status}). Expected 'application/json'.`
+    );
+  }
+
+  const json = await response.json();
+
+  if (!response.ok) {
+    return {
+      ok: false,
+      status: response.status,
+      error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
+      data: json,
+    };
+  }
+
+  return {
+    ok: true,
+    status: response.status,
+    data: json,
+  };
+}
 
 /**
  * Checks the connection status and health of the C++ backend server.
@@ -16,36 +72,18 @@ export async function checkBackendHealth() {
   const startTime = performance.now();
 
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}/health`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    } catch {
-      // Fallback: direct localhost call if proxy is inactive
-      response = await fetch(`${DIRECT_BACKEND_URL}/health`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    }
+    const res = await requestApi('/health', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
 
     const latencyMs = Math.round(performance.now() - startTime);
 
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: `Backend returned HTTP ${response.status}: ${response.statusText}`,
-        latencyMs,
-      };
-    }
-
-    const data = await response.json();
     return {
-      ok: true,
-      status: response.status,
-      data,
+      ok: res.ok,
+      status: res.status,
+      data: res.data,
+      error: res.error,
       latencyMs,
       checkedAt: new Date().toLocaleTimeString(),
     };
@@ -68,45 +106,18 @@ export async function checkBackendHealth() {
  */
 export async function uploadStlGeometry(stlContent) {
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}/geometry/stl`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'Accept': 'application/json',
-        },
-        body: stlContent,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/geometry/stl`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'Accept': 'application/json',
-        },
-        body: stlContent,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/geometry/stl', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain',
+        'Accept': 'application/json',
+      },
+      body: stlContent,
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
@@ -118,149 +129,64 @@ export async function uploadStlGeometry(stlContent) {
  */
 export async function uploadTemperatureCsv(csvContent) {
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}/geometry/temperature-csv`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'Accept': 'application/json',
-        },
-        body: csvContent,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/geometry/temperature-csv`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'text/plain',
-          'Accept': 'application/json',
-        },
-        body: csvContent,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/geometry/temperature-csv', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'text/plain',
+        'Accept': 'application/json',
+      },
+      body: csvContent,
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
 
 /**
  * Executes the 1D steady-state thermal FEM solver on the C++ backend.
- * @param {object} [params] - Optional physical parameters (length, area, conductivity, heat_generation, t_left, t_right, elements).
+ * @param {object} [params] - Optional physical parameters.
  * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
  */
 export async function solveThermalFem(params = {}) {
   try {
-    let response;
-    const bodyStr = JSON.stringify(params);
-
-    try {
-      response = await fetch(`${API_BASE}/thermal/solve`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/thermal/solve`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/thermal/solve', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
 
 /**
  * Runs the multicore CPU parallel benchmark on the C++ backend.
- * @param {object} [config] - Benchmark parameters (cases, elements, repetitions, warmup_runs, seed, worker_counts).
+ * @param {object} [config] - Benchmark parameters.
  * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
  */
 export async function runParallelBenchmark(config = {}) {
   try {
-    let response;
-    const bodyStr = JSON.stringify(config);
-
-    try {
-      response = await fetch(`${API_BASE}/performance/benchmark`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/performance/benchmark`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/performance/benchmark', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(config),
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
@@ -271,89 +197,37 @@ export async function runParallelBenchmark(config = {}) {
  */
 export async function getHardwareInfo() {
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}/hardware/info`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/hardware/info`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/hardware/info', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
 
 /**
  * Runs the memory access stride benchmark on the C++ backend.
- * @param {object} [config] - Benchmark options (buffer_size_mb, repetitions, warmup_passes, strides).
+ * @param {object} [config] - Benchmark options.
  * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
  */
 export async function runCacheBenchmark(config = {}) {
   try {
-    let response;
-    const bodyStr = JSON.stringify(config);
-
-    try {
-      response = await fetch(`${API_BASE}/hardware/benchmark`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/hardware/benchmark`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/hardware/benchmark', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(config),
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
@@ -364,271 +238,244 @@ export async function runCacheBenchmark(config = {}) {
  */
 export async function getNeuralStatus() {
   try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}/neural/status`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/neural/status`, {
-        method: 'GET',
-        headers: { 'Accept': 'application/json' },
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/neural/status', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
 
 /**
  * Trains the neural network surrogate using on-the-fly generated 1D Thermal FEM solutions.
- * @param {object} [config] - Hyperparameters (epochs, batch_size, learning_rate, train_count, val_count, seed).
+ * @param {object} [config] - Hyperparameters.
  * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
  */
 export async function trainNeuralModel(config = {}) {
   try {
-    let response;
-    const bodyStr = JSON.stringify(config);
-
-    try {
-      response = await fetch(`${API_BASE}/neural/train`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/neural/train`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/neural/train', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(config),
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
 
 /**
  * Predicts rod temperatures using the trained neural surrogate and compares against FEM solver.
- * @param {object} params - Physical inputs {conductivity, heat_generation, t_left, t_right}.
+ * @param {object} params - Physical inputs.
  * @returns {Promise<{ok: boolean, data?: object, error?: string}>}
  */
 export async function predictNeuralModel(params = {}) {
   try {
-    let response;
-    const bodyStr = JSON.stringify(params);
-
-    try {
-      response = await fetch(`${API_BASE}/neural/predict`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}/neural/predict`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-        },
-        body: bodyStr,
-      });
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `Server returned HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
+    return await requestApi('/neural/predict', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(params),
+    });
   } catch (err) {
     return {
       ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
+      error: `Network error communicating with C++ backend: ${err.message}`,
     };
   }
 }
-
 
 // ---------------------------------------------------------------------------
 // Task E: Embedded System Integration Mock Adapter API Service
 // ---------------------------------------------------------------------------
 
 /**
- * Generic fetch wrapper with proxy fallback for embedded endpoints.
- */
-async function fetchEmbeddedWithFallback(endpoint, options = {}) {
-  try {
-    let response;
-    try {
-      response = await fetch(`${API_BASE}${endpoint}`, options);
-    } catch {
-      response = await fetch(`${DIRECT_BACKEND_URL}${endpoint}`, options);
-    }
-
-    const json = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      return {
-        ok: false,
-        status: response.status,
-        error: json?.error || `HTTP ${response.status}: ${response.statusText}`,
-      };
-    }
-
-    return {
-      ok: true,
-      data: json,
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running.`,
-    };
-  }
-}
-
-/**
  * Lists all registered simulated embedded hardware devices (MCU, FPGA, JTAG).
  */
 export async function getEmbeddedDevices() {
-  return fetchEmbeddedWithFallback('/embedded/devices', {
-    method: 'GET',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi('/embedded/devices', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Retrieves details and capabilities of a specific embedded device.
  */
 export async function getEmbeddedDevice(id) {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}`, {
-    method: 'GET',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}`, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Initiates simulated connection to a target embedded device.
  */
 export async function connectEmbeddedDevice(id, options = {}) {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/connect`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-    body: JSON.stringify(options),
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}/connect`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(options),
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Disconnects from a target embedded device.
  */
 export async function disconnectEmbeddedDevice(id) {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/disconnect`, {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}/disconnect`, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Queries real-time simulated telemetry for a device (voltage, current, temp, packets).
  */
 export async function getEmbeddedTelemetry(id) {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/telemetry`, {
-    method: 'GET',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}/telemetry`, {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Injects a controlled hardware fault (CRC error, SWD timeout, undervoltage rail trip).
  */
 export async function injectEmbeddedFault(id, faultType, message = '') {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/fault`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      'Accept': 'application/json',
-    },
-    body: JSON.stringify({
-      fault_type: faultType,
-      message: message,
-    }),
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}/fault`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify({
+        fault_type: faultType,
+        message: message,
+      }),
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Recovers an embedded device from fault state back to nominal operation.
  */
 export async function recoverEmbeddedFault(id) {
-  return fetchEmbeddedWithFallback(`/embedded/devices/${encodeURIComponent(id)}/recover`, {
-    method: 'POST',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi(`/embedded/devices/${encodeURIComponent(id)}/recover`, {
+      method: 'POST',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
 }
 
 /**
  * Retrieves full electrical, protocol, and JTAG chain specification for the workbench.
  */
 export async function getEmbeddedSpecification() {
-  return fetchEmbeddedWithFallback('/embedded/specification', {
-    method: 'GET',
-    headers: { 'Accept': 'application/json' },
-  });
+  try {
+    return await requestApi('/embedded/specification', {
+      method: 'GET',
+      headers: { 'Accept': 'application/json' },
+    });
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}`,
+    };
+  }
+}
+
+/**
+ * Executes the native C++ one-sample scalar backpropagation benchmark (Task F).
+ * Endpoint: POST /api/neural/scalar-backprop
+ *
+ * @param {object} [config] - Parameters {x, y, initial_w, initial_b, initial_v, initial_c, learning_rate, epsilon, tolerance, total_updates}
+ * @returns {Promise<{ok: boolean, data?: object, error?: string, source?: string}>}
+ */
+export async function runScalarBackpropagation(config = {}) {
+  try {
+    const res = await requestApi('/neural/scalar-backprop', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Accept': 'application/json',
+      },
+      body: JSON.stringify(config),
+    });
+
+    if (res.ok) {
+      return {
+        ...res,
+        source: 'cpp_backend',
+      };
+    }
+    return res;
+  } catch (err) {
+    return {
+      ok: false,
+      error: `Network error communicating with C++ backend: ${err.message}. Ensure backend is running on port 8080.`,
+    };
+  }
 }

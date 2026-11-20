@@ -1,42 +1,77 @@
 /* ==========================================================================
    Unified Engineering Workbench - Core Stylesheet
-   Light Theme: Blue-Lavender Palette
+   Modern Engineering Dashboard Theme
    ========================================================================== */
 
 :root {
-  /* Surface colors */
-  --bg-app:         #F7F9FC;
-  --bg-surface:     #FFFFFF;
-  --bg-light-blue:  #EAF2FF;
-  --bg-lavender:    #EEE9FF;
+  /* Layout Dimensions */
+  --sidebar-width:        260px;
+  --header-height:        64px;
+  --footer-height:        42px;
 
-  /* Brand colors */
-  --color-primary:        #528BFF;
-  --color-primary-hover:  #3A6FE8;
+  /* Surface & Background Colors */
+  --bg-app:               #F8FAFC; /* Slate 50 */
+  --bg-surface:           #FFFFFF;
+  --bg-subtle:            #F1F5F9; /* Slate 100 */
+  --bg-hover:             #F8FAFC;
+  --bg-light-blue:        #EFF6FF; /* Blue 50 */
+  --bg-light-blue-hover:  #DBEAFE; /* Blue 100 */
 
-  /* Text */
-  --text-heading:   #202B45;
-  --text-body:      #202B45;
-  --text-secondary: #718096;
+  /* Brand / Primary Accent Colors */
+  --color-primary:        #2563EB; /* Blue 600 */
+  --color-primary-hover:  #1D4ED8; /* Blue 700 */
+  --color-primary-subtle: rgba(37, 99, 235, 0.08);
 
-  /* Borders & shadows */
-  --border-color:   #E5EAF2;
-  --shadow-sm:      0 1px 3px rgba(32, 43, 69, 0.07);
+  /* Typography Colors */
+  --text-heading:         #0F172A; /* Slate 900 */
+  --text-body:            #334155; /* Slate 700 */
+  --text-secondary:       #64748B; /* Slate 500 */
+  --text-muted:           #94A3B8; /* Slate 400 */
 
-  /* Status */
-  --color-success:    #16A36A;
-  --color-error:      #DC5050;
-  --status-online:    #16A36A;
-  --status-offline:   #DC5050;
-  --status-loading:   #F0A500;
+  /* Borders & Dividers */
+  --border-color:         #E2E8F0; /* Slate 200 */
+  --border-subtle:        #F1F5F9; /* Slate 100 */
+  --border-focus:         #3B82F6; /* Blue 500 */
 
-  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  /* Elevation Shadows */
+  --shadow-xs:            0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-sm:            0 1px 3px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --shadow-md:            0 4px 6px -1px rgba(15, 23, 42, 0.07), 0 2px 4px -2px rgba(15, 23, 42, 0.05);
+  --shadow-lg:            0 10px 15px -3px rgba(15, 23, 42, 0.08), 0 4px 6px -4px rgba(15, 23, 42, 0.04);
+
+  /* Semantic Status Colors */
+  --status-online:        #10B981; /* Emerald 500 */
+  --status-online-bg:     #ECFDF5;
+  --status-online-border: #A7F3D0;
+  --status-online-text:   #065F46;
+
+  --status-offline:       #EF4444; /* Red 500 */
+  --status-offline-bg:    #FEF2F2;
+  --status-offline-border:#FECACA;
+  --status-offline-text:  #991B1B;
+
+  --status-loading:       #F59E0B; /* Amber 500 */
+  --status-loading-bg:    #FFFBEB;
+  --status-loading-border:#FDE68A;
+  --status-loading-text:  #92400E;
+
+  /* System Fonts */
+  --font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
 }
 
-* {
+/* ==========================================================================
+   CSS Reset & Base Rules
+   ========================================================================== */
+
+*, *::before, *::after {
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+}
+
+html, body {
+  height: 100%;
 }
 
 body {
@@ -45,67 +80,116 @@ body {
   color: var(--text-body);
   min-height: 100vh;
   line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
 }
 
-/* ========== App Shell ========== */
+/* ==========================================================================
+   App Shell Layout
+   ========================================================================== */
 
 .workbench-app {
   display: flex;
   flex-direction: column;
   min-height: 100vh;
+  background-color: var(--bg-app);
 }
 
-/* ========== Top Header ========== */
+/* ==========================================================================
+   Top Header Bar
+   ========================================================================== */
 
 .app-header {
-  margin-left: 220px;
+  margin-left: var(--sidebar-width);
+  height: var(--header-height);
   background-color: var(--bg-surface);
   border-bottom: 1px solid var(--border-color);
-  padding: 0.75rem 1.75rem;
+  padding: 0 1.5rem;
   display: flex;
   justify-content: space-between;
   align-items: center;
-  flex-wrap: wrap;
-  gap: 0.75rem;
-  box-shadow: var(--shadow-sm);
+  gap: 1.25rem;
+  box-shadow: var(--shadow-xs);
   position: sticky;
   top: 0;
-  z-index: 10;
+  z-index: 40;
   transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ========== Invisible Left-Edge Trigger Area ========== */
+/* Header Left: Toggle Button + Breadcrumb + Module Title */
+.header-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  min-width: 0;
+  flex: 1;
+}
 
-.sidebar-edge-trigger {
-  position: fixed;
-  top: 0;
-  left: 0;
-  width: 18px;
-  height: 100vh;
-  height: 100dvh;
-  z-index: 50;
-  background: transparent;
-  border: none;
-  outline: none;
-  box-shadow: none;
+.sidebar-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.75rem;
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 6px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-heading);
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
+  flex-shrink: 0;
+  transition: all 0.15s ease-in-out;
   user-select: none;
 }
 
-.sidebar-edge-trigger:hover,
-.sidebar-edge-trigger:focus,
-.sidebar-edge-trigger:active {
-  background: transparent;
-  border: none;
-  outline: none;
-  box-shadow: none;
+.sidebar-toggle-btn:hover {
+  background-color: var(--bg-light-blue);
+  border-color: #BFDBFE;
+  color: var(--color-primary);
 }
 
-.header-module-info {
+.sidebar-toggle-btn:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 1px;
+}
+
+.sidebar-toggle-btn .toggle-icon {
+  font-size: 0.85rem;
+  line-height: 1;
+}
+
+.sidebar-toggle-btn .toggle-label {
+  font-size: 0.78rem;
+  letter-spacing: 0.01em;
+}
+
+/* Breadcrumb & Title Container */
+.header-title-block {
   display: flex;
   flex-direction: column;
-  gap: 0.1rem;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.header-breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  line-height: 1.25;
+}
+
+.breadcrumb-root {
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
+.breadcrumb-separator {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  user-select: none;
 }
 
 .header-module-name {
@@ -113,75 +197,126 @@ body {
   font-weight: 700;
   color: var(--text-heading);
   letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .header-module-desc {
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-top: 0.1rem;
 }
 
-.header-meta {
+/* Header Right: Version + Health Pill + Action Button */
+.header-right {
   display: flex;
   align-items: center;
   gap: 0.75rem;
+  flex-shrink: 0;
 }
 
-.app-version {
+.app-version-badge {
   font-size: 0.75rem;
+  font-weight: 600;
   color: var(--text-secondary);
-  background: var(--bg-app);
+  background-color: var(--bg-subtle);
   border: 1px solid var(--border-color);
   border-radius: 9999px;
-  padding: 0.2rem 0.6rem;
-  font-weight: 600;
+  padding: 0.22rem 0.65rem;
+  letter-spacing: 0.02em;
+  user-select: none;
 }
 
-/* ========== Status Pill ========== */
-
+/* Status Pill */
 .status-pill {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 0.45rem;
-  padding: 0.3rem 0.7rem;
+  gap: 0.5rem;
+  padding: 0.35rem 0.8rem;
   border-radius: 9999px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   font-weight: 600;
-  background-color: var(--bg-app);
-  border: 1px solid var(--border-color);
-  color: var(--text-body);
+  border: 1px solid transparent;
+  transition: all 0.2s ease;
+  user-select: none;
+  white-space: nowrap;
 }
 
 .status-dot {
-  width: 8px;
-  height: 8px;
+  width: 7px;
+  height: 7px;
   border-radius: 50%;
   flex-shrink: 0;
 }
 
-.status-pill.online .status-dot  { background-color: var(--status-online); }
-.status-pill.offline .status-dot { background-color: var(--status-offline); }
-.status-pill.loading .status-dot { background-color: var(--status-loading); }
+.status-pill.online {
+  background-color: var(--status-online-bg);
+  border-color: var(--status-online-border);
+  color: var(--status-online-text);
+}
+.status-pill.online .status-dot {
+  background-color: var(--status-online);
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+}
 
-/* ========== Buttons ========== */
+.status-pill.offline {
+  background-color: var(--status-offline-bg);
+  border-color: var(--status-offline-border);
+  color: var(--status-offline-text);
+}
+.status-pill.offline .status-dot {
+  background-color: var(--status-offline);
+}
 
+.status-pill.loading {
+  background-color: var(--status-loading-bg);
+  border-color: var(--status-loading-border);
+  color: var(--status-loading-text);
+}
+.status-pill.loading .status-dot {
+  background-color: var(--status-loading);
+  animation: pulse-dot 1.2s infinite ease-in-out;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.4; transform: scale(0.85); }
+}
+
+/* Primary Button */
 .btn-primary {
   background-color: var(--color-primary);
-  color: #ffffff;
+  color: #FFFFFF;
   font-weight: 600;
-  font-size: 0.85rem;
-  padding: 0.45rem 1rem;
+  font-size: 0.825rem;
+  padding: 0.45rem 0.95rem;
   border-radius: 6px;
-  border: none;
+  border: 1px solid transparent;
   cursor: pointer;
-  transition: background-color 0.15s ease-in-out;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  white-space: nowrap;
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-primary:hover:not(:disabled) {
   background-color: var(--color-primary-hover);
+  box-shadow: var(--shadow-sm);
+}
+
+.btn-primary:active:not(:disabled) {
+  transform: translateY(1px);
 }
 
 .btn-primary:focus-visible {
-  outline: 2px solid var(--color-primary);
+  outline: 2px solid var(--border-focus);
   outline-offset: 2px;
 }
 
@@ -190,23 +325,33 @@ body {
   cursor: not-allowed;
 }
 
-/* Secondary / ghost button style for toolbar actions */
+/* Secondary Button */
 .btn-secondary {
   background-color: var(--bg-surface);
   color: var(--text-body);
   font-weight: 500;
-  font-size: 0.85rem;
+  font-size: 0.825rem;
   padding: 0.42rem 0.9rem;
   border-radius: 6px;
   border: 1px solid var(--border-color);
   cursor: pointer;
-  transition: background-color 0.15s ease-in-out, border-color 0.15s ease-in-out;
+  transition: all 0.15s ease-in-out;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  box-shadow: var(--shadow-xs);
 }
 
 .btn-secondary:hover:not(:disabled) {
   background-color: var(--bg-light-blue);
-  border-color: var(--color-primary);
+  border-color: #BFDBFE;
   color: var(--color-primary);
+}
+
+.btn-secondary:focus-visible {
+  outline: 2px solid var(--border-focus);
+  outline-offset: 1px;
 }
 
 .btn-secondary:disabled {
@@ -214,31 +359,23 @@ body {
   cursor: not-allowed;
 }
 
-/* ========== Main Layout ========== */
-
-.workbench-body {
-  margin-left: 220px;
-  display: flex;
-  flex: 1;
-  min-height: 0;
-  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-/* ========== Sidebar ========== */
+/* ==========================================================================
+   Sidebar Navigation
+   ========================================================================== */
 
 .nav-sidebar {
   position: fixed;
   top: 0;
   left: 0;
-  width: 220px;
+  width: var(--sidebar-width);
   height: 100vh;
   height: 100dvh;
   overflow-y: auto;
-  z-index: 20;
+  z-index: 50;
   flex-shrink: 0;
   background-color: var(--bg-surface);
   border-right: 1px solid var(--border-color);
-  padding: 1.25rem 0.75rem 1.5rem;
+  padding: 1rem 0.75rem 1.5rem;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -247,61 +384,116 @@ body {
   transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), visibility 0.25s ease;
 }
 
-/* Brand block at the top of the sidebar */
+/* Sidebar Brand Header */
 .sidebar-brand {
-  padding: 0.5rem 0.75rem 1.25rem;
+  padding: 0.25rem 0.5rem 1rem;
   display: flex;
-  flex-direction: column;
-  gap: 0.05rem;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  margin-bottom: 0.75rem;
 }
 
-.sidebar-brand-line1 {
-  font-size: 0.95rem;
-  font-weight: 700;
-  color: var(--text-heading);
-  letter-spacing: -0.01em;
-  white-space: nowrap;
-}
-
-.sidebar-brand-line2 {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-primary);
-  white-space: nowrap;
-}
-
-/* Section label above nav items */
-.nav-section-label {
-  font-size: 0.68rem;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--text-secondary);
-  padding: 0 0.75rem 0.4rem;
-  font-weight: 700;
-  margin-top: 0.5rem;
-  white-space: nowrap;
-}
-
-.nav-item {
+.brand-badge {
   display: flex;
   align-items: center;
   gap: 0.65rem;
-  padding: 0.6rem 0.75rem;
-  border-radius: 6px;
-  color: var(--text-secondary);
-  background: transparent;
-  border: none;
-  text-align: left;
-  font-size: 0.875rem;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background-color 0.12s ease, color 0.12s ease;
-  width: 100%;
+}
+
+.brand-logo-glyph {
+  width: 32px;
+  height: 32px;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+  color: #FFFFFF;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  font-weight: 700;
+  flex-shrink: 0;
+  box-shadow: 0 2px 4px rgba(37, 99, 235, 0.25);
+}
+
+.brand-title-wrap {
+  display: flex;
+  flex-direction: column;
+}
+
+.brand-title {
+  font-size: 0.925rem;
+  font-weight: 700;
+  color: var(--text-heading);
+  letter-spacing: -0.015em;
   white-space: nowrap;
 }
 
+.brand-subtitle {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-primary);
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.sidebar-close-btn {
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font-size: 0.9rem;
+  color: var(--text-secondary);
+  padding: 0.3rem 0.5rem;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.sidebar-close-btn:hover {
+  background-color: var(--bg-subtle);
+  color: var(--text-heading);
+  border-color: var(--border-color);
+}
+
+/* Nav Section Label */
+.nav-section-label {
+  font-size: 0.675rem;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--text-muted);
+  padding: 0.25rem 0.75rem 0.4rem;
+  font-weight: 700;
+  user-select: none;
+}
+
+.nav-items-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+
+/* Navigation Items */
+.nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.55rem 0.75rem;
+  border-radius: 6px;
+  color: var(--text-body);
+  background: transparent;
+  border: none;
+  border-left: 3px solid transparent;
+  text-align: left;
+  font-size: 0.85rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: all 0.12s ease;
+  width: 100%;
+  white-space: nowrap;
+  user-select: none;
+}
+
 .nav-item:hover {
-  background-color: var(--bg-app);
+  background-color: var(--bg-subtle);
   color: var(--text-heading);
 }
 
@@ -309,6 +501,7 @@ body {
   background-color: var(--bg-light-blue);
   color: var(--color-primary);
   font-weight: 600;
+  border-left-color: var(--color-primary);
 }
 
 .nav-item-icon {
@@ -316,28 +509,47 @@ body {
   flex-shrink: 0;
   width: 1.25rem;
   text-align: center;
+  line-height: 1;
 }
 
-/* ========== Main Content Area ========== */
+.nav-item-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ==========================================================================
+   Main Content Area & Cards
+   ========================================================================== */
+
+.workbench-body {
+  margin-left: var(--sidebar-width);
+  display: flex;
+  flex: 1;
+  min-height: calc(100vh - var(--header-height) - var(--footer-height));
+  transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+}
 
 .workbench-content {
   flex: 1;
-  padding: 1.5rem 2rem;
+  padding: 1.25rem 1.75rem 2rem;
   display: flex;
   flex-direction: column;
-  gap: 1.25rem;
+  gap: 1rem;
   overflow-y: auto;
   background-color: var(--bg-app);
+  max-width: 1600px;
+  width: 100%;
+  margin: 0 auto;
 }
 
-/* ========== Cards ========== */
-
+/* Cards */
 .card {
   background-color: var(--bg-surface);
   border: 1px solid var(--border-color);
   border-radius: 8px;
   padding: 1.25rem 1.5rem;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .card-title {
@@ -345,110 +557,236 @@ body {
   font-weight: 700;
   margin-bottom: 0.35rem;
   color: var(--text-heading);
+  letter-spacing: -0.01em;
 }
 
 .card-description {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--text-secondary);
   margin-bottom: 0.75rem;
 }
 
-/* ========== Diagnostic Toggle Button ========== */
+/* ==========================================================================
+   Compact Engine Status Strip
+   ========================================================================== */
+
+.engine-status-strip {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.6rem 1rem;
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-color);
+  border-radius: 8px;
+  box-shadow: var(--shadow-xs);
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.engine-status-left {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.engine-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--text-heading);
+}
+
+.engine-status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.engine-latency-tag {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  background-color: var(--bg-subtle);
+  border: 1px solid var(--border-color);
+  border-radius: 4px;
+  padding: 0.15rem 0.45rem;
+  font-family: var(--font-mono);
+}
 
 .btn-diag-toggle {
-  background: none;
-  border: none;
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-color);
   cursor: pointer;
   font-size: 0.78rem;
-  color: var(--color-primary);
+  color: var(--text-heading);
   font-weight: 600;
-  padding: 0.2rem 0.4rem;
-  border-radius: 4px;
-  transition: background-color 0.12s ease;
+  padding: 0.3rem 0.65rem;
+  border-radius: 6px;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  transition: all 0.15s ease;
 }
 
 .btn-diag-toggle:hover {
   background-color: var(--bg-light-blue);
+  border-color: #BFDBFE;
+  color: var(--color-primary);
 }
 
-/* ========== Diagnostics Grid ========== */
+.diag-chevron {
+  font-size: 0.7rem;
+  line-height: 1;
+}
 
+/* Diagnostics Panel */
+.diagnostics-panel {
+  border-left: 3px solid var(--color-primary);
+}
+
+.diagnostics-panel-title {
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--color-primary);
+  margin-bottom: 0.75rem;
+}
+
+/* Diagnostic Telemetry Grid */
 .diagnostic-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
   gap: 0.75rem;
-  margin-top: 0.75rem;
+  margin-top: 0.5rem;
 }
 
 .diagnostic-item {
   background-color: var(--bg-app);
   border: 1px solid var(--border-color);
   border-radius: 6px;
-  padding: 0.65rem 0.9rem;
+  padding: 0.65rem 0.85rem;
 }
 
 .diagnostic-label {
-  font-size: 0.7rem;
+  font-size: 0.68rem;
   color: var(--text-secondary);
   text-transform: uppercase;
-  letter-spacing: 0.04em;
-  margin-bottom: 0.2rem;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.25rem;
   font-weight: 600;
 }
 
 .diagnostic-value {
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   color: var(--text-heading);
+  font-family: var(--font-mono);
 }
 
-/* ========== Alert Boxes ========== */
+/* ==========================================================================
+   Segmented Tab Control (Geometry & Multi-tab Views)
+   ========================================================================== */
+
+.tab-segmented-control {
+  display: inline-flex;
+  gap: 0.3rem;
+  background-color: var(--bg-subtle);
+  padding: 0.3rem;
+  border-radius: 8px;
+  border: 1px solid var(--border-color);
+  margin-bottom: 1.25rem;
+  flex-wrap: wrap;
+}
+
+.tab-segment-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.95rem;
+  border-radius: 6px;
+  font-size: 0.825rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  transition: all 0.15s ease;
+  user-select: none;
+}
+
+.tab-segment-btn:hover:not(.active) {
+  color: var(--text-heading);
+  background-color: rgba(255, 255, 255, 0.6);
+}
+
+.tab-segment-btn.active {
+  background-color: var(--bg-surface);
+  color: var(--color-primary);
+  font-weight: 600;
+  box-shadow: var(--shadow-sm);
+}
+
+.tab-segment-icon {
+  font-size: 0.95rem;
+  line-height: 1;
+}
+
+/* Workspace Card Specifics */
+.workspace-card {
+  padding: 1.5rem;
+}
+
+/* ==========================================================================
+   Alerts & Notifications
+   ========================================================================== */
 
 .alert {
-  padding: 0.85rem 1rem;
+  padding: 0.75rem 1rem;
   border-radius: 6px;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   margin-top: 0.75rem;
   line-height: 1.5;
 }
 
 .alert-error {
-  background-color: #FFF0F0;
-  border: 1px solid rgba(220, 80, 80, 0.3);
-  color: var(--color-error);
+  background-color: #FEF2F2;
+  border: 1px solid #FECACA;
+  color: #991B1B;
 }
 
 .alert-info {
   background-color: var(--bg-light-blue);
-  border: 1px solid rgba(82, 139, 255, 0.3);
-  color: var(--text-body);
+  border: 1px solid #BFDBFE;
+  color: #1E40AF;
 }
 
-.instructions-list {
-  margin-top: 0.5rem;
-  padding-left: 1.25rem;
-  line-height: 1.6;
-}
-
-/* ========== Inline Code ========== */
+/* ==========================================================================
+   Inline Code
+   ========================================================================== */
 
 code {
-  font-family: Consolas, Monaco, "Courier New", monospace;
-  background-color: #F0F4FF;
+  font-family: var(--font-mono);
+  background-color: var(--bg-light-blue);
   color: var(--color-primary);
   padding: 0.15rem 0.35rem;
   border-radius: 4px;
   font-size: 0.85em;
 }
 
-/* ========== Footer ========== */
+/* ==========================================================================
+   App Footer
+   ========================================================================== */
 
 .app-footer {
-  margin-left: 220px;
+  margin-left: var(--sidebar-width);
+  height: var(--footer-height);
   background-color: var(--bg-surface);
   border-top: 1px solid var(--border-color);
-  padding: 0.6rem 2rem;
-  font-size: 0.775rem;
+  padding: 0 1.75rem;
+  font-size: 0.75rem;
   color: var(--text-secondary);
   display: flex;
   justify-content: space-between;
@@ -456,7 +794,9 @@ code {
   transition: margin-left 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-/* ========== Collapsed Sidebar (Completely Hidden Slide-out Drawer) ========== */
+/* ==========================================================================
+   Collapsed Sidebar State (Desktop & Tablet)
+   ========================================================================== */
 
 .workbench-app.sidebar-collapsed .nav-sidebar {
   transform: translateX(-100%);
@@ -470,59 +810,41 @@ code {
   margin-left: 0;
 }
 
-/* ========== Mobile Drawer Backdrop ========== */
+/* ==========================================================================
+   Mobile / Responsive Drawer (< 860px)
+   ========================================================================== */
 
 .sidebar-backdrop {
   display: none;
 }
 
-/* ========== Responsive: Mobile and Small Screens (<= 720px) ========== */
-
-@media (max-width: 720px) {
-  .sidebar-backdrop.active {
-    display: block;
-    position: fixed;
-    top: 0;
-    left: 0;
-    width: 100vw;
-    height: 100vh;
-    background-color: rgba(32, 43, 69, 0.45);
-    backdrop-filter: blur(2px);
-    z-index: 25;
-  }
-
-  /* On mobile screens, main content and headers take full width */
+@media (max-width: 860px) {
   .app-header,
   .workbench-body,
-  .app-footer {
-    margin-left: 0;
-  }
-
+  .app-footer,
   .workbench-app.sidebar-expanded .app-header,
   .workbench-app.sidebar-expanded .workbench-body,
   .workbench-app.sidebar-expanded .app-footer,
   .workbench-app.sidebar-collapsed .app-header,
   .workbench-app.sidebar-collapsed .workbench-body,
   .workbench-app.sidebar-collapsed .app-footer {
-    margin-left: 0;
+    margin-left: 0 !important;
   }
 
-  /* Mobile Drawer: hidden off-screen to left when collapsed */
   .nav-sidebar {
-    width: 240px;
-    z-index: 30;
+    width: 280px;
+    z-index: 100;
     transform: translateX(-100%);
     visibility: hidden;
     pointer-events: none;
     box-shadow: none;
   }
 
-  /* Slide in over content when expanded on mobile */
   .workbench-app.sidebar-expanded .nav-sidebar {
     transform: translateX(0);
     visibility: visible;
     pointer-events: auto;
-    box-shadow: 4px 0 20px rgba(0, 0, 0, 0.22);
+    box-shadow: 4px 0 24px rgba(15, 23, 42, 0.18);
   }
 
   .workbench-app.sidebar-collapsed .nav-sidebar {
@@ -531,7 +853,27 @@ code {
     pointer-events: none;
   }
 
+  .sidebar-backdrop.active {
+    display: block;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    background-color: rgba(15, 23, 42, 0.4);
+    backdrop-filter: blur(2px);
+    z-index: 90;
+  }
+
   .workbench-content {
     padding: 1rem;
+  }
+
+  .header-module-desc {
+    display: none; /* Hide long subtitle on narrow mobile screens to preserve header alignment */
+  }
+
+  .app-header {
+    padding: 0 1rem;
   }
 }

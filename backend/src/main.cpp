@@ -12,6 +12,7 @@
 #include "hardware_info.hpp"
 #include "neural_training.hpp"
 #include "embedded_workbench.hpp"
+#include "scalar_backprop.hpp"
 #include <iostream>
 #include <csignal>
 #include <memory>
@@ -455,6 +456,10 @@ int main(int argc, char* argv[]) {
     // Task E: Register Embedded System Integration Mock Adapter REST API routes
     workbench::embedded::register_embedded_routes(*g_server);
     std::cout << "[Backend] Registered embedded workbench endpoints: /api/embedded/*" << std::endl;
+
+    // Task F: Register Scalar Backpropagation REST API route: POST /api/neural/scalar-backprop
+    workbench::scalar_backprop::register_scalar_backprop_routes(*g_server);
+    std::cout << "[Backend] Registered scalar backprop endpoint: POST /api/neural/scalar-backprop" << std::endl;
 
     std::cout << "[Backend] Starting HTTP listener on http://127.0.0.1:" << port << std::endl;
     std::cout << "[Backend] Press Ctrl+C to terminate backend." << std::endl;
