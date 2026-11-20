@@ -4,6 +4,7 @@
 // 
 // Purpose: Windows x64 native launcher executable. Starts backend & frontend
 //          without terminal popups or admin privileges, monitors health,
+//          serves static UI assets natively via C++ WinSock thread,
 //          launches browser, and cleanly stops all child processes on exit.
 // ============================================================================
 
@@ -21,9 +22,11 @@
 #include <string>
 #include <vector>
 #include <fstream>
+#include <sstream>
 #include <chrono>
 #include <thread>
 #include <atomic>
+#include <algorithm>
 
 #pragma comment(lib, "ws2_32.lib")
 #pragma comment(lib, "shlwapi.lib")
@@ -37,19 +40,24 @@ static DWORD g_frontendPid = 0;
 static std::wstring g_workDir;
 static std::atomic<bool> g_shuttingDown(false);
 
+static SOCKET g_staticServerSocket = INVALID_SOCKET;
+static std::thread g_staticServerThread;
+
 // Clean up child process by handle or PID
 void terminateChild(HANDLE& hProcess, DWORD& pid, const std::wstring& pidFile) {
-    if (hProcess != NULL) {
-        TerminateProcess(hProcess, 0);
-        WaitForSingleObject(hProcess, 2000);
-        CloseHandle(hProcess);
-        hProcess = NULL;
-    } else if (pid != 0) {
-        HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
-        if (h != NULL) {
-            TerminateProcess(h, 0);
-            WaitForSingleObject(h, 1500);
-            CloseHandle(h);
+    if (pid != 0 && pid != GetCurrentProcessId()) {
+        if (hProcess != NULL) {
+            TerminateProcess(hProcess, 0);
+            WaitForSingleObject(hProcess, 2000);
+            CloseHandle(hProcess);
+            hProcess = NULL;
+        } else {
+            HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
+            if (h != NULL) {
+                TerminateProcess(h, 0);
+                WaitForSingleObject(h, 1500);
+                CloseHandle(h);
+            }
         }
     }
     pid = 0;
@@ -65,6 +73,15 @@ void performCleanup() {
     }
     std::wcout << L"\nShutting down Unified Engineering Workbench servers...\n";
 
+    // Close native static server socket and join thread
+    if (g_staticServerSocket != INVALID_SOCKET) {
+        closesocket(g_staticServerSocket);
+        g_staticServerSocket = INVALID_SOCKET;
+    }
+    if (g_staticServerThread.joinable()) {
+        g_staticServerThread.join();
+    }
+
     std::wstring backendPidPath = g_workDir + L"\\backend.pid";
     std::wstring frontendPidPath = g_workDir + L"\\frontend.pid";
 
@@ -74,7 +91,7 @@ void performCleanup() {
     }
 
     if (g_hFrontendProcess != NULL || g_frontendPid != 0) {
-        std::wcout << L"  Stopping native static UI server...\n";
+        std::wcout << L"  Stopping UI server...\n";
         terminateChild(g_hFrontendProcess, g_frontendPid, frontendPidPath);
     }
 
@@ -108,7 +125,6 @@ bool isPortInUse(int port) {
     addr.sin_port = htons(static_cast<u_short>(port));
     inet_pton(AF_INET, "127.0.0.1", &addr.sin_addr);
 
-    // Non-blocking mode for quick check
     u_long mode = 1;
     ioctlsocket(s, FIONBIO, &mode);
 
@@ -147,7 +163,7 @@ bool probeHttpHealth(int port, const std::string& path) {
     std::string request = "GET " + path + " HTTP/1.1\r\nHost: 127.0.0.1:" + std::to_string(port) + "\r\nConnection: close\r\n\r\n";
     send(s, request.c_str(), static_cast<int>(request.length()), 0);
 
-    char buf[256];
+    char buf[512];
     ZeroMemory(buf, sizeof(buf));
     int bytesRecv = recv(s, buf, sizeof(buf) - 1, 0);
     closesocket(s);
@@ -159,6 +175,158 @@ bool probeHttpHealth(int port, const std::string& path) {
         }
     }
     return false;
+}
+
+// MIME type resolver
+std::string getMimeType(const std::wstring& path) {
+    size_t dotPos = path.find_last_of(L'.');
+    if (dotPos == std::wstring::npos) return "application/octet-stream";
+    std::wstring ext = path.substr(dotPos);
+    for (auto& c : ext) c = towlower(c);
+    if (ext == L".html" || ext == L".htm") return "text/html; charset=utf-8";
+    if (ext == L".js" || ext == L".mjs") return "application/javascript; charset=utf-8";
+    if (ext == L".css") return "text/css; charset=utf-8";
+    if (ext == L".json") return "application/json; charset=utf-8";
+    if (ext == L".svg") return "image/svg+xml";
+    if (ext == L".png") return "image/png";
+    if (ext == L".jpg" || ext == L".jpeg") return "image/jpeg";
+    if (ext == L".ico") return "image/x-icon";
+    if (ext == L".stl") return "text/plain";
+    if (ext == L".csv") return "text/csv; charset=utf-8";
+    return "application/octet-stream";
+}
+
+// Native C++ static HTTP server running on standard port (5173)
+void runNativeStaticServer(int port, const std::wstring& distDir) {
+    g_staticServerSocket = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP);
+    if (g_staticServerSocket == INVALID_SOCKET) return;
+
+    int opt = 1;
+    setsockopt(g_staticServerSocket, SOL_SOCKET, SO_REUSEADDR, (const char*)&opt, sizeof(opt));
+
+    sockaddr_in serverAddr;
+    ZeroMemory(&serverAddr, sizeof(serverAddr));
+    serverAddr.sin_family = AF_INET;
+    serverAddr.sin_port = htons(static_cast<u_short>(port));
+    inet_pton(AF_INET, "127.0.0.1", &serverAddr.sin_addr);
+
+    if (bind(g_staticServerSocket, (sockaddr*)&serverAddr, sizeof(serverAddr)) != 0) {
+        closesocket(g_staticServerSocket);
+        g_staticServerSocket = INVALID_SOCKET;
+        return;
+    }
+
+    if (listen(g_staticServerSocket, SOMAXCONN) != 0) {
+        closesocket(g_staticServerSocket);
+        g_staticServerSocket = INVALID_SOCKET;
+        return;
+    }
+
+    while (!g_shuttingDown.load()) {
+        fd_set readSet;
+        FD_ZERO(&readSet);
+        FD_SET(g_staticServerSocket, &readSet);
+
+        timeval tv;
+        tv.tv_sec = 0;
+        tv.tv_usec = 200000; // 200ms check for shutdown
+
+        int sel = select(0, &readSet, NULL, NULL, &tv);
+        if (sel <= 0) continue;
+
+        sockaddr_in clientAddr;
+        int clientLen = sizeof(clientAddr);
+        SOCKET clientSock = accept(g_staticServerSocket, (sockaddr*)&clientAddr, &clientLen);
+        if (clientSock == INVALID_SOCKET) continue;
+
+        char reqBuf[4096];
+        int bytesRead = recv(clientSock, reqBuf, sizeof(reqBuf) - 1, 0);
+        if (bytesRead <= 0) {
+            closesocket(clientSock);
+            continue;
+        }
+        reqBuf[bytesRead] = '\0';
+
+        std::string reqStr(reqBuf);
+        std::string method, urlPath;
+        std::istringstream reqStream(reqStr);
+        reqStream >> method >> urlPath;
+
+        size_t qPos = urlPath.find('?');
+        if (qPos != std::string::npos) {
+            urlPath = urlPath.substr(0, qPos);
+        }
+
+        if (urlPath.empty() || urlPath == "/") {
+            urlPath = "/index.html";
+        }
+
+        // Prevent path traversal
+        if (urlPath.find("..") != std::string::npos) {
+            std::string resp = "HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            send(clientSock, resp.c_str(), (int)resp.size(), 0);
+            closesocket(clientSock);
+            continue;
+        }
+
+        std::wstring relW;
+        for (char c : urlPath) {
+            if (c == '/') relW += L'\\';
+            else relW += (wchar_t)c;
+        }
+        while (!relW.empty() && relW[0] == L'\\') {
+            relW = relW.substr(1);
+        }
+
+        std::wstring targetFile = distDir + L"\\" + relW;
+        if (!PathFileExistsW(targetFile.c_str())) {
+            // SPA fallback: virtual client-side routes serve index.html
+            targetFile = distDir + L"\\index.html";
+        }
+
+        std::ifstream file(targetFile.c_str(), std::ios::binary);
+        if (file.is_open()) {
+            file.seekg(0, std::ios::end);
+            size_t fileSize = file.tellg();
+            file.seekg(0, std::ios::beg);
+
+            std::vector<char> fileData(fileSize);
+            if (fileSize > 0) {
+                file.read(fileData.data(), fileSize);
+            }
+            file.close();
+
+            std::string mime = getMimeType(targetFile);
+            std::ostringstream header;
+            header << "HTTP/1.1 200 OK\r\n"
+                   << "Content-Type: " << mime << "\r\n"
+                   << "Content-Length: " << fileSize << "\r\n"
+                   << "Access-Control-Allow-Origin: *\r\n"
+                   << "Connection: close\r\n\r\n";
+            std::string headerStr = header.str();
+
+            send(clientSock, headerStr.c_str(), (int)headerStr.size(), 0);
+            if (fileSize > 0) {
+                size_t totalSent = 0;
+                while (totalSent < fileSize) {
+                    int toSend = (int)std::min<size_t>(fileSize - totalSent, 65536);
+                    int s = send(clientSock, fileData.data() + totalSent, toSend, 0);
+                    if (s <= 0) break;
+                    totalSent += s;
+                }
+            }
+        } else {
+            std::string resp = "HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\nConnection: close\r\n\r\n";
+            send(clientSock, resp.c_str(), (int)resp.size(), 0);
+        }
+
+        closesocket(clientSock);
+    }
+
+    if (g_staticServerSocket != INVALID_SOCKET) {
+        closesocket(g_staticServerSocket);
+        g_staticServerSocket = INVALID_SOCKET;
+    }
 }
 
 // Start child process hidden without popping up extra command windows
@@ -204,11 +372,9 @@ std::wstring resolveFile(const std::wstring& baseDir, const std::wstring& relPat
     std::wstring p1 = baseDir + L"\\" + relPath;
     if (PathFileExistsW(p1.c_str())) return p1;
 
-    // Check release folder
     std::wstring p2 = baseDir + L"\\release\\UnifiedEngineeringWorkbench_Windows_x64\\" + relPath;
     if (PathFileExistsW(p2.c_str())) return p2;
 
-    // Check parent folder
     std::wstring p3 = baseDir + L"\\..\\" + relPath;
     if (PathFileExistsW(p3.c_str())) return p3;
 
@@ -216,7 +382,6 @@ std::wstring resolveFile(const std::wstring& baseDir, const std::wstring& relPat
 }
 
 int main(int argc, char* argv[]) {
-    // 1. Initialize WinSock
     WSADATA wsaData;
     if (WSAStartup(MAKEWORD(2, 2), &wsaData) != 0) {
         std::cerr << "[ERROR] WinSock initialization failed.\n";
@@ -225,13 +390,11 @@ int main(int argc, char* argv[]) {
 
     SetConsoleCtrlHandler(ConsoleCtrlHandler, TRUE);
 
-    // 2. Determine base directory of Launch.exe
     wchar_t exePath[MAX_PATH];
     GetModuleFileNameW(NULL, exePath, MAX_PATH);
     PathRemoveFileSpecW(exePath);
     g_workDir = exePath;
 
-    // Parse command line arguments
     bool headless = false;
     bool stopRequested = false;
     bool statusRequested = false;
@@ -253,7 +416,6 @@ int main(int argc, char* argv[]) {
         }
     }
 
-    // Check test environment variables
     const char* envTestMode = getenv("WORKBENCH_TEST_MODE");
     if (envTestMode && std::string(envTestMode) == "1") {
         headless = true;
@@ -267,7 +429,7 @@ int main(int argc, char* argv[]) {
         std::ifstream bf(backendPidPath.c_str());
         if (bf.is_open()) {
             DWORD pid = 0;
-            if (bf >> pid && pid != 0) {
+            if (bf >> pid && pid != 0 && pid != GetCurrentProcessId()) {
                 HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
                 if (h) {
                     TerminateProcess(h, 0);
@@ -282,7 +444,7 @@ int main(int argc, char* argv[]) {
         std::ifstream ff(frontendPidPath.c_str());
         if (ff.is_open()) {
             DWORD pid = 0;
-            if (ff >> pid && pid != 0) {
+            if (ff >> pid && pid != 0 && pid != GetCurrentProcessId()) {
                 HANDLE h = OpenProcess(PROCESS_TERMINATE, FALSE, pid);
                 if (h) {
                     TerminateProcess(h, 0);
@@ -311,7 +473,7 @@ int main(int argc, char* argv[]) {
     std::wcout << L"       PASS Science Works R&D Internship 2026-2027                          \n";
     std::wcout << L"============================================================================\n\n";
 
-    // 3. Locate required assets
+    // 1. Locate required assets
     std::wcout << L"[1/4] Verifying Standalone Package Files...\n";
     std::wstring backendExe = resolveFile(g_workDir, L"workbench_backend.exe");
     if (backendExe.empty()) {
@@ -354,7 +516,7 @@ int main(int argc, char* argv[]) {
     wcscpy_s(backendDir, backendExe.c_str());
     PathRemoveFileSpecW(backendDir);
 
-    // 4. Inspect Ports and Start Processes
+    // 2. Inspect Ports and Start Processes
     std::wcout << L"\n[2/4] Inspecting Port Status (Backend: " << backendPort << L", Frontend: " << frontendPort << L")...\n";
 
     bool backendAlreadyActive = isPortInUse(backendPort);
@@ -378,27 +540,43 @@ int main(int argc, char* argv[]) {
 
     bool frontendAlreadyActive = isPortInUse(frontendPort);
     if (!frontendAlreadyActive) {
-        std::wcout << L"    Port " << frontendPort << L" is available. Starting native static UI server...\n";
-        std::wstring psExe = L"powershell.exe";
-        std::wstring psArgs = L"-NoProfile -ExecutionPolicy Bypass -File \"" + serveScript +
-                              L"\" -DistPath \"" + distDir + L"\" -Port " + std::to_wstring(frontendPort);
+        std::wcout << L"    Port " << frontendPort << L" is available. Starting native C++ static UI server...\n";
+        g_staticServerThread = std::thread(runNativeStaticServer, frontendPort, std::wstring(distDir));
+        std::this_thread::sleep_for(std::chrono::milliseconds(250));
 
-        if (spawnChildProcess(psExe, psArgs, g_workDir, g_hFrontendProcess, g_frontendPid)) {
+        if (isPortInUse(frontendPort)) {
+            g_frontendPid = GetCurrentProcessId();
             std::wstring pidPath = g_workDir + L"\\frontend.pid";
             std::ofstream pf(pidPath.c_str());
             if (pf.is_open()) {
                 pf << g_frontendPid;
                 pf.close();
             }
-            std::wcout << L"    Static UI server started (PID: " << g_frontendPid << L")\n";
+            std::wcout << L"    Native C++ static UI server is ONLINE on port " << frontendPort << L" (PID: " << g_frontendPid << L")\n";
         } else {
-            std::wcerr << L"    [ERROR] Failed to spawn static UI server! Error code: " << GetLastError() << L"\n";
+            // Fallback to serve_static.ps1 if native bind was prevented
+            std::wcout << L"    [FALLBACK] Starting static UI server via PowerShell...\n";
+            std::wstring psExe = L"powershell.exe";
+            std::wstring psArgs = L"-NoProfile -ExecutionPolicy Bypass -File \"" + serveScript +
+                                  L"\" -DistPath \"" + distDir + L"\" -Port " + std::to_wstring(frontendPort);
+
+            if (spawnChildProcess(psExe, psArgs, g_workDir, g_hFrontendProcess, g_frontendPid)) {
+                std::wstring pidPath = g_workDir + L"\\frontend.pid";
+                std::ofstream pf(pidPath.c_str());
+                if (pf.is_open()) {
+                    pf << g_frontendPid;
+                    pf.close();
+                }
+                std::wcout << L"    Static UI server started via PowerShell (PID: " << g_frontendPid << L")\n";
+            } else {
+                std::wcerr << L"    [ERROR] Failed to spawn static UI server! Error code: " << GetLastError() << L"\n";
+            }
         }
     } else {
         std::wcout << L"    [NOTE] Port " << frontendPort << L" is already active. Reusing active UI server.\n";
     }
 
-    // 5. Verify Backend Readiness
+    // 3. Verify System Readiness
     std::wcout << L"\n[3/4] Verifying System Readiness...\n";
     bool backendReady = false;
     for (int attempt = 0; attempt < 15; ++attempt) {
@@ -415,7 +593,7 @@ int main(int argc, char* argv[]) {
         std::wcout << L"    [NOTE] Backend health probe did not respond within 4.5s (may still be initializing).\n";
     }
 
-    // 6. Launch Web Browser
+    // 4. Launch Web Browser
     std::wcout << L"\n[4/4] Launching Web Interface...\n";
     std::this_thread::sleep_for(std::chrono::milliseconds(400));
     std::wstring uiUrl = L"http://127.0.0.1:" + std::to_wstring(frontendPort);

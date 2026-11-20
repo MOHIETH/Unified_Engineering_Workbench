@@ -319,6 +319,8 @@ std::string csv_to_json(const CsvParseResult& result) {
     json << "  \"status\": \"ok\",\n";
     json << "  \"format\": \"Temperature CSV\",\n";
     json << "  \"node_count\": " << result.node_count << ",\n";
+    json << "  \"min_temp\": "   << result.bounds.min_temp << ",\n";
+    json << "  \"max_temp\": "   << result.bounds.max_temp << ",\n";
 
     json << "  \"bounds\": {\n";
     json << "    \"min_x\": "    << result.bounds.min_x    << ",\n";

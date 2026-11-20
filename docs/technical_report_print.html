@@ -163,6 +163,53 @@
 <p>• <strong>High-Resolution Instrumentation:</strong> Measured using <code>std::chrono::steady_clock</code> after untimed warm-up passes to eliminate CPU cache cold-start effects.</p>
 <p>• <strong>Strict Numerical Equivalence:</strong> Maximum temperature discrepancy between serial and parallel runs is exactly 0.00°C (&le; 10^-8°C tolerance). Parallel speedup and efficiency are benchmarked against Amdahl's Law.</p>
 
+<table style="margin-top: 4px; font-size: 7.2pt;">
+  <thead>
+    <tr>
+      <th>Execution Mode</th>
+      <th>Threads</th>
+      <th>Median Time (5 Reps)</th>
+      <th>Speedup</th>
+      <th>Parallel Efficiency</th>
+      <th>Max Discrepancy</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>Serial Baseline</td>
+      <td>1</td>
+      <td>32.81 ms</td>
+      <td>1.00&times;</td>
+      <td>100.0%</td>
+      <td>0.00&deg;C (exact)</td>
+    </tr>
+    <tr>
+      <td>Parallel Pool (p=1)</td>
+      <td>1</td>
+      <td>32.89 ms</td>
+      <td>0.997&times;</td>
+      <td>99.7%</td>
+      <td>&le; 10^-8&deg;C (PASS)</td>
+    </tr>
+    <tr>
+      <td>Parallel Pool (p=2)</td>
+      <td>2</td>
+      <td>21.83 ms</td>
+      <td>1.50&times;</td>
+      <td>75.1%</td>
+      <td>&le; 10^-8&deg;C (PASS)</td>
+    </tr>
+    <tr>
+      <td>Parallel Pool (p=4)</td>
+      <td>4</td>
+      <td>13.75 ms</td>
+      <td>2.39&times;</td>
+      <td>59.6%</td>
+      <td>&le; 10^-8&deg;C (PASS)</td>
+    </tr>
+  </tbody>
+</table>
+
 <h3>Task E: Tri-Device Embedded System Integration (Simulated Mocks)</h3>
 <p><em>Scope Notice: In compliance with assignment rules, physical wiring, PCB fabrication, and firmware flashing are not required. All embedded hardware operations are executed via native C++ mock adapters (<code>backend/src/embedded_workbench.cpp</code>) with explicit simulated labeling.</em></p>
 
