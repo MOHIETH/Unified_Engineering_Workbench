@@ -205,21 +205,24 @@ UnifiedEngineeringWorkbench/
 
 ## 5. Verification & Test Suite Summary
 
-All automated C++ unit tests run via CTest (`ctest --test-dir build --output-on-failure`):
+All automated C++ unit tests run via CTest and standalone test suite runners:
 
 | Test Suite Executable | Source File | Tests | Focus Area | Status |
-| :--- | :--- | :--- | :--- | :--- |
-| `HealthCheckTest` | `test_health.cpp` | 1 | REST server health ping & compiler metadata | **100% PASS** |
-| `StlParserTest` | `test_stl_parser.cpp` | 8 | Positive & negative ASCII STL syntax, boundaries | **100% PASS** |
-| `CsvParserTest` | `test_csv_parser.cpp` | 15 | Temperature CSV validation, headers, non-finite values | **100% PASS** |
-| `ThermalFemTest` | `test_thermal_fem.cpp` | 13 | 1D FE assembly, Gaussian solver, $O(h^2)$ convergence | **100% PASS** |
-| `ParallelBenchmarkTest` | `test_parallel_benchmark.cpp` | 12 | Thread pool, 5 repetitions, $\le 10^{-8}\,^\circ\text{C}$ agreement | **100% PASS** |
-| `EmbeddedWorkbenchTest` | `test_embedded_workbench.cpp` | 12 | Tri-device mock states, telemetry, fault recovery | **100% PASS** |
-| `ScalarBackpropTest` | `test_scalar_backprop.cpp` | 15 | Forward pass, chain rule, central difference check, 100 steps | **100% PASS** |
-| `ScalarBackpropApiTest` | `test_scalar_backprop_api.cpp` | 8 | REST endpoints `/api/backprop/*`, JSON serialization | **100% PASS** |
-| `HardwareTest` | `test_hardware.cpp` | 11 | CPUID detection, cache hierarchy & memory stride | **100% PASS** |
+| :--- | :--- | :---: | :--- | :---: |
+| `HealthCheckTest` (`backend_tests.exe`) | `test_health.cpp` | 3 | REST server health ping, socket loopback & compiler metadata | **PASS (3/3)** |
+| `StlParserTest` (`test_stl_parser.exe`) | `test_stl_parser.cpp` | 8 | Positive & negative ASCII STL syntax, boundaries & normal vectors | **PASS (8/8)** |
+| `CsvParserTest` (`test_csv_parser.exe`) | `test_csv_parser.cpp` | 15 | Temperature CSV validation, headers, non-finite values & limits | **PASS (15/15)** |
+| `ThermalFemTest` (`test_thermal_fem.exe`)| `test_thermal_fem.cpp` | 13 | 1D FE assembly, Gaussian solver, $O(h^2)$ midpoint convergence | **PASS (13/13)** |
+| `ParallelBenchmarkTest` (`test_parallel_benchmark.exe`) | `test_parallel_benchmark.cpp` | 12 | Thread pool, 5 repetitions, $\le 10^{-8}\,^\circ\text{C}$ numerical agreement | **PASS (12/12)** |
+| `HardwareTest` (`test_hardware.exe`) | `test_hardware.cpp` | 11 | CPUID detection, cache hierarchy & memory access stride | **PASS (11/11)** |
+| `NeuralSurrogateTest` (`test_neural_surrogate.exe`) | `test_neural_surrogate.cpp` | 8 | MLP forward inference, activations & physical normalization | **PASS (8/8)** |
+| `NeuralTrainingTest` (`test_neural_training.exe`) | `test_neural_training.cpp` | 6 | FEM surrogate training pipeline & Adam optimizer convergence | **PASS (6/6)** |
+| `NeuralApiTest` (`test_neural_api.exe`) | `test_neural_api.cpp` | 7 | Neural surrogate REST endpoints & concurrent request handling | **PASS (7/7)** |
+| `EmbeddedWorkbenchTest` (`test_embedded_workbench.exe`) | `test_embedded_workbench.cpp` | 20 | Tri-device mock states, telemetry streams & fault recovery | **PASS (20/20)** |
+| `ScalarBackpropTest` (`test_scalar_backprop.exe`) | `test_scalar_backprop.cpp` | 9 | Forward pass, chain rule, central difference check & 100 steps | **PASS (9/9)** |
+| `ScalarBackpropApiTest` (`test_scalar_backprop_api.exe`) | `test_scalar_backprop_api.cpp` | 8 | REST endpoints `/api/neural/scalar-backprop`, JSON serialization | **PASS (8/8)** |
 
-**Total Automated C++ Tests: 95 tests &mdash; 100% passing.**
+**Total Automated C++ Tests: 12 Test Suites, 120 Individual Tests &mdash; 120/120 (100%) Passing.**
 
 ---
 

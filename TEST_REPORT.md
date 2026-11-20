@@ -19,6 +19,24 @@
 | **Task F (Scalar Backpropagation)**| **100% VERIFIED** | Analytical gradients exact; finite-difference check passed ($1.13 \times 10^{-10} \le 1.0 \times 10^{-5}$ tolerance); 101 trajectory states recorded. |
 | **Standalone Package Execution** | **100% VERIFIED** | Direct launch from `release/UnifiedEngineeringWorkbench_Windows_x64` passes all 9 system verification checks. |
 
+### 1.1 Automated C++ Unit Test Breakdown (12 Test Suites, 120 Individual Tests)
+
+| Test Suite Executable | Source File | Tests | Passed | Failed | Test Focus Area | Status |
+| :--- | :--- | :---: | :---: | :---: | :--- | :---: |
+| `backend_tests.exe` | `test_health.cpp` | 3 | 3 | 0 | Server health endpoint, loopback socket binding & metadata | **PASS** |
+| `test_stl_parser.exe` | `test_stl_parser.cpp` | 8 | 8 | 0 | Positive & negative ASCII STL syntax, normals & bounding box | **PASS** |
+| `test_csv_parser.exe` | `test_csv_parser.cpp` | 15 | 15 | 0 | Temperature CSV validation, headers, non-finite values & limits | **PASS** |
+| `test_thermal_fem.exe` | `test_thermal_fem.cpp` | 13 | 13 | 0 | 1D FE assembly, Gaussian solver, $O(h^2)$ midpoint error convergence | **PASS** |
+| `test_parallel_benchmark.exe` | `test_parallel_benchmark.cpp` | 12 | 12 | 0 | Thread pool, 5 repetitions, $\le 10^{-8}\,^\circ\text{C}$ numerical agreement | **PASS** |
+| `test_hardware.exe` | `test_hardware.cpp` | 11 | 11 | 0 | CPUID detection, cache hierarchy & memory access stride | **PASS** |
+| `test_neural_surrogate.exe` | `test_neural_surrogate.cpp` | 8 | 8 | 0 | MLP forward inference, activations & physical normalization | **PASS** |
+| `test_neural_training.exe` | `test_neural_training.cpp` | 6 | 6 | 0 | FEM surrogate training pipeline & Adam optimizer convergence | **PASS** |
+| `test_neural_api.exe` | `test_neural_api.cpp` | 7 | 7 | 0 | Neural surrogate REST endpoints & concurrent request handling | **PASS** |
+| `test_embedded_workbench.exe`| `test_embedded_workbench.cpp` | 20 | 20 | 0 | Tri-device mock states, telemetry streams & fault recovery | **PASS** |
+| `test_scalar_backprop.exe` | `test_scalar_backprop.cpp` | 9 | 9 | 0 | Forward pass, chain rule, central difference check & 100 steps | **PASS** |
+| `test_scalar_backprop_api.exe`| `test_scalar_backprop_api.cpp` | 8 | 8 | 0 | REST endpoints `/api/neural/scalar-backprop`, JSON serialization | **PASS** |
+| **TOTAL** | **12 Test Suites** | **120** | **120** | **0** | **Empirically Verified Suite Execution** | **100% PASS** |
+
 ---
 
 ## 2. Standalone Package Direct Verification Evidence
