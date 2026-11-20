@@ -4,7 +4,7 @@
 [![Compiler](https://img.shields.io/badge/GCC-16.2.0%20(MSYS2)-green.svg)](https://www.msys2.org/)
 [![Frontend](https://img.shields.io/badge/Frontend-React%2018%20%2B%20Three.js-61dafb.svg)](https://threejs.org/)
 [![Target OS](https://img.shields.io/badge/Platform-Windows%2011%20x64-blue.svg)](https://www.microsoft.com/windows)
-[![Compliance](https://img.shields.io/badge/Rubric%20Score-100%2F100-success.svg)](ASSIGNMENT_COMPLIANCE.md)
+[![Compliance](https://img.shields.io/badge/Assignment%20Status-Verified%20Complete-blue.svg)](ASSIGNMENT_COMPLIANCE.md)
 
 An integrated computational workbench for engineering simulation, 1D finite-element thermal analysis, CAD geometry and temperature point-cloud visualization, multicore parallel scaling, embedded hardware simulation, and neural backpropagation verification, developed for the **PASS Science Works R&D Internship 2026–2027**.
 

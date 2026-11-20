@@ -81,6 +81,7 @@ Copy-Item -Recurse frontend/dist release/UnifiedEngineeringWorkbench_Windows_x64
 Copy-Item -Recurse data release/UnifiedEngineeringWorkbench_Windows_x64/data
 
 # 5. Copy launchers and static server
+Copy-Item Launch.exe release/UnifiedEngineeringWorkbench_Windows_x64/
 Copy-Item launch_workbench.bat release/UnifiedEngineeringWorkbench_Windows_x64/
 Copy-Item serve_static.ps1 release/UnifiedEngineeringWorkbench_Windows_x64/
 
