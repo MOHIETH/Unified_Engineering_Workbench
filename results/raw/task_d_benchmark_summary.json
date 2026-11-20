@@ -1,0 +1,81 @@
+{
+  "configuration": {
+    "cases": 100,
+    "elements": 40,
+    "repetitions": 5,
+    "warmup_runs": 1,
+    "seed": 42
+  },
+  "system_info": {
+    "logical_cores": 8,
+    "compiler": "GCC 16.2.0",
+    "cxx_standard": "C++17",
+    "optimization": "-O2"
+  },
+  "runs": [
+    {
+      "configuration": "Serial Execution",
+      "worker_count": 1,
+      "raw_times_ms": [
+        28.5084,
+        33.7895,
+        30.3807,
+        39.6644,
+        32.8059
+      ],
+      "median_time_ms": 32.8059,
+      "speedup_ratio": 1.0,
+      "parallel_efficiency": 1.0,
+      "max_temp_difference_C": 0.0,
+      "tolerance_met": true
+    },
+    {
+      "configuration": "Parallel Worker Pool (p=1)",
+      "worker_count": 1,
+      "raw_times_ms": [
+        32.8898,
+        31.4122,
+        51.242,
+        46.3909,
+        30.6715
+      ],
+      "median_time_ms": 32.8898,
+      "speedup_ratio": 0.9974,
+      "parallel_efficiency": 0.9974,
+      "max_temp_difference_C": 0.0,
+      "tolerance_met": true
+    },
+    {
+      "configuration": "Parallel Worker Pool (p=2)",
+      "worker_count": 2,
+      "raw_times_ms": [
+        28.1187,
+        22.1054,
+        20.9726,
+        21.832,
+        21.1491
+      ],
+      "median_time_ms": 21.832,
+      "speedup_ratio": 1.5027,
+      "parallel_efficiency": 0.7513,
+      "max_temp_difference_C": 0.0,
+      "tolerance_met": true
+    },
+    {
+      "configuration": "Parallel Worker Pool (p=4)",
+      "worker_count": 4,
+      "raw_times_ms": [
+        13.1361,
+        13.7511,
+        15.2311,
+        14.5285,
+        11.4133
+      ],
+      "median_time_ms": 13.7511,
+      "speedup_ratio": 2.3857,
+      "parallel_efficiency": 0.5964,
+      "max_temp_difference_C": 0.0,
+      "tolerance_met": true
+    }
+  ]
+}

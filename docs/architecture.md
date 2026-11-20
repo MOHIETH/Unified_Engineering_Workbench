@@ -210,3 +210,85 @@ If called before training, it returns `400 Bad Request` with:
 To package the application as a standalone Windows x64 executable that launches without a console window:
 - The C++ backend can be built with `-mwindows` (or `WinMain`) to suppress terminal appearance.
 - The compiled React build (`frontend/dist/`) will be packaged alongside the native binary, hosted via Windows WebView2.
+
+
+---
+
+## 6. Task E: Embedded System Integration & Hardware Emulation Architecture
+
+> **[IMPORTANT] Simulated Hardware Scope:** All embedded hardware operations in this workbench are fully simulated via native C++ mock adapters (`backend/src/embedded_workbench.cpp`). Physical PCB fabrication, physical wiring, soldering, and hardware flashing are strictly outside project scope per assignment guidelines.
+
+### 6.1 Architectural Role: Why JTAG is a Debug Interface, NOT a Compute Board
+A critical distinction in embedded systems architecture is the functional separation between **compute targets** and **debug/diagnostic infrastructure**:
+1. **JTAG Adapter (FTDI FT2232H / Segger J-Link):** A serial diagnostic bridge implementing the IEEE 1149.1 Standard Test Access Port (TAP) and ARM Serial Wire Debug (SWD) protocols. Its purpose is non-intrusive boundary scan, hardware breakpoint injection, CPU register interrogation, memory dumping, and non-volatile flash programming. It has **no application processor, no user-space OS, and no algorithmic execution capabilities**. It acts strictly as an external Master controlling slave debug ports.
+2. **Microcontroller Board (STM32H743ZI):** Real-time embedded host executing C/C++ firmware on an ARM Cortex-M7 core (480 MHz, 2MB Flash, 1MB RAM). It controls physical actuators, samples analog sensors, and manages board telemetry.
+3. **FPGA Board (AMD/Xilinx Artix-7 XC7A100T):** High-throughput spatial compute accelerator executing pipelined digital logic (101,440 logic cells, 240 DSP slices, 4,860 Kb Block RAM).
+
+### 6.2 Electrical Architecture Block Diagram
+
+```
++----------------------------------------------------------------------------------------------------+
+|                                    HOST WORKBENCH WORKSTATION                                      |
+|                               (Windows 11 x64 / C++ Core Engine)                                   |
++----------------------------------------------------------------------------------------------------+
+                                      | USB 2.0 High-Speed (480 Mbps)
+                                      v
++----------------------------------------------------------------------------------------------------+
+|                         JTAG / UART DEBUG PROBE (FTDI FT2232H DUAL-CHANNEL)                        |
+|                                                                                                    |
+|   +----------------------------------+            +----------------------------------+             |
+|   |   Channel A: MPSSE JTAG/SWD      |            |   Channel B: CDC Virtual COM     |             |
+|   |   (TCK, TMS/SWDIO, TDI, TDO)     |            |   (UART TXD, RXD, RTS, CTS)      |             |
+|   +----------------------------------+            +----------------------------------+             |
+|                     |                                               |                              |
+|   VBUS (+5.0V)      | Level Shifter Bank (TXS0108E)                 | Level Shifter (3.3V LVCMOS)  |
+|   Digital GND       | 3.3V <-> 1.8V / 3.3V Domains                  | Bidirectional UART           |
++----------------------------------------------------------------------------------------------------+
+            |                  |                                               |
+            | Power Rail       | JTAG Scan Chain                               | UART Telemetry Bus
+            |                  |                                               |
+   +--------+------------------+-----------------------------------------------+----------+
+   |                           |                                               |          |
+   v                           v                                               v          v
++----------------------------------------------+        +----------------------------------------------+
+|       MICROCONTROLLER (STM32H743ZI)          |        |          FPGA (XILINX ARTIX-7 XC7A100T)      |
+|  - ARM Cortex-M7 @ 480 MHz, 2MB Dual Flash   |        |  - 101,440 Logic Cells, 240 DSP Slices       |
+|  - Power Domain: 3.3V VDD, Common GND        |        |  - Power Domains: 1.0V VCCINT, 1.8V VCCAUX,  |
+|  - SWD Header: PA13 (SWDIO), PA14 (SWCLK)    |        |    3.3V VCCO (Banks 14/15/34/35)             |
+|  - UART Telemetry: USART3 PD8(TX), PD9(RX)   |        |  - JTAG Header: TCK, TMS, TDI, TDO (14-pin)  |
+|  - Role: Real-time telemetry & supervisor    |        |  - Role: Parallel hardware FEA accelerator   |
++----------------------------------------------+        +----------------------------------------------+
+   |                                                                                              ^
+   +==================== Inter-Board Synchronous Bus (SPI / QSPI / FMC) ==========================+
+```
+
+### 6.3 Interface & Pin-Voltage Specification Table
+
+| Signal Name | Source (Master) | Destination (Slave) | Bus / Interface | Nominal Voltage | Voltage Domain | Level Shifter | Physical Connector & Pinout | Functional Description |
+|:---|:---|:---|:---|:---|:---|:---|:---|:---|
+| **USB_DP / DM** | Host PC | FT2232H | USB 2.0 Diff | 3.3V signaling | Host USB (5V bus) | Not required | Standard USB Type-C / Type-B | 480 Mbps high-speed data stream to host |
+| **VBUS_5V** | Host USB | Power Subsystem | Power Supply | 5.0V &plusmn; 5% | Primary VBUS | Not required | USB Connector Pin 1 | System primary power feed (up to 2.5W) |
+| **VDD_3V3** | LDO / Buck Reg | All Boards | Power Rail | 3.3V &plusmn; 2% | I/O & MCU Domain | Not required | Power Distribution Rail | Main digital logic supply for MCU and I/O |
+| **VDD_1V8** | Buck Regulator | FPGA Bank/AUX | Power Rail | 1.8V &plusmn; 2% | FPGA Auxiliary | Not required | Power Distribution Rail | Supplies FPGA VCCAUX and clock managers |
+| **VDD_1V0** | Buck Regulator | FPGA Core | Power Rail | 1.0V &plusmn; 2% | FPGA Core Domain | Not required | Power Distribution Rail | Supplies FPGA VCCINT configurable logic |
+| **GND** | System Common | All Boards | Ground Reference | 0.0V Ref | Common Reference | Direct Plane Tie | Star ground tie point | Unified low-impedance ground plane |
+| **JTAG_TCK** | FT2232H (Master)| FPGA / MCU | JTAG Test Clock | 1.8V / 3.3V | Debug Domain | TXS0108E Buffer | 14-pin Xilinx (Pin 4) / Cortex (Pin 4) | Synchronous test clock (up to 30 MHz) |
+| **JTAG_TMS** | FT2232H (Master)| FPGA / MCU | JTAG Mode Select| 1.8V / 3.3V | Debug Domain | TXS0108E Buffer | 14-pin Xilinx (Pin 2) / Cortex (Pin 2) | Tap controller state machine transition |
+| **JTAG_TDI** | FT2232H (Master)| FPGA (1st TAP) | JTAG Data In | 1.8V / 3.3V | Debug Domain | TXS0108E Buffer | 14-pin Xilinx (Pin 8) | Serial instruction and data shift-in |
+| **JTAG_TDO** | FPGA (Last TAP) | FT2232H (Slave) | JTAG Data Out | 1.8V / 3.3V | Debug Domain | TXS0108E Buffer | 14-pin Xilinx (Pin 6) | Serial instruction and data shift-out |
+| **MCU_SWCLK** | FT2232H (Master)| STM32 PA14 | ARM SWD Clock | 3.3V LVCMOS | MCU Domain (3.3V)| Direct / 100&Omega; damp | 10-pin Cortex Debug Header (Pin 4) | Serial wire debug clock line |
+| **MCU_SWDIO** | Bidirectional | STM32 PA13 | ARM SWD Data | 3.3V LVCMOS | MCU Domain (3.3V)| Half-duplex pullup | 10-pin Cortex Debug Header (Pin 2) | Bidirectional debug data / trace line |
+| **MCU_UART_TX**| STM32 (PD8) | FT2232H (RXD) | Serial Telemetry | 3.3V LVCMOS | MCU Domain (3.3V)| Direct connection | Samtec FTSH / Nucleo Morpho CN11 | MCU diagnostic stream (115200 baud) |
+| **MCU_UART_RX**| FT2232H (TXD) | STM32 (PD9) | Serial Commands | 3.3V LVCMOS | MCU Domain (3.3V)| Direct connection | Samtec FTSH / Nucleo Morpho CN11 | Command ingestion from host workbench |
+| **FPGA_SPI_SCK**| MCU (Master) | FPGA (Slave) | SPI Clock | 3.3V LVCMOS | Inter-board Bus | Series damping res | PMOD Header JA Pin 4 | High-speed inter-chip synchronous clock |
+| **FPGA_SPI_MOSI**| MCU (Master) | FPGA (Slave) | SPI Master-Out | 3.3V LVCMOS | Inter-board Bus | Series damping res | PMOD Header JA Pin 2 | Configuration & parameter push to FPGA |
+| **FPGA_SPI_MISO**| FPGA (Slave) | MCU (Master) | SPI Master-In | 3.3V LVCMOS | Inter-board Bus | Series damping res | PMOD Header JA Pin 3 | Hardware FEA result telemetry back to MCU |
+
+### 6.4 Power Sequencing & Safe Integration Guidelines
+1. **Power Sequence Enforcement:** FPGA Artix-7 requires strict power-up sequencing ($V_{\text{CCINT}} \rightarrow V_{\text{CCAUX}} \rightarrow V_{\text{CCO}}$) to avoid CMOS latch-up or excessive current surges.
+2. **Galvanic Isolation & Star Grounding:** USB host is isolated via ADuM4160 or FTDI optical isolation when deploying in high-noise laboratory environments. All boards tie into a single star ground point.
+3. **Fault Injection & Recovery Testing:** The C++ backend mock adapter implements programmatic failure modes:
+   - `CRC_MISMATCH`: Emulates electrical noise corruption across the UART telemetry bus.
+   - `FRAMING_ERROR`: Emulates baud-rate mismatch or clock jitter.
+   - `TIMEOUT`: Emulates target lockup or power brownout.
+   - The UI and backend demonstrate automated recovery: detecting missing packets, sending reset sequences via SWD/JTAG, and re-establishing synchronous communication.

@@ -1,0 +1,5 @@
+N_elements,element_length_h_m,num_nodes,max_midpoint_error_C,analytical_midpoint_error_formula_C,error_reduction_ratio,empirical_convergence_order_p
+10,0.100000,11,1.25000000,1.25000000,N/A,N/A
+20,0.050000,21,0.31250000,0.31250000,4.0000,2.0000
+40,0.025000,41,0.07812500,0.07812500,4.0000,2.0000
+80,0.012500,81,0.01953125,0.01953125,4.0000,2.0000

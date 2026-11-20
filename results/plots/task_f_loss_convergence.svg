@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 750 480" width="750" height="480">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    .grid-line { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 4,4; }
+    .axis { stroke: #475569; stroke-width: 1.5; }
+    .axis-label { font-size: 13px; font-weight: 600; fill: #1e293b; text-anchor: middle; }
+    .tick-label { font-size: 11px; fill: #64748b; text-anchor: middle; }
+    .title { font-size: 16px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    .subtitle { font-size: 12px; fill: #475569; text-anchor: middle; }
+  </style>
+
+  <rect width="750" height="480" fill="#ffffff"/>
+  <text x="375.0" y="28" class="title">Task F: Scalar Backpropagation Training Trajectory (100 Steps)</text>
+  <text x="375.0" y="46" class="subtitle">Loss J = 0.5(&ycirc; - y)&sup2; Convergence (x=1.0, y=2.0, &eta;=0.1, &epsilon;=10&minus;&sup6;) &mdash; Log Scale</text>
+
+  <line x1="85" y1="60" x2="85" y2="410" class="axis"/>
+  <line x1="85" y1="410" x2="710" y2="410" class="axis"/>
+  <text x="397.5" y="460" class="axis-label">Training Step (Epoch)</text>
+  <text x="24" y="235.0" class="axis-label" transform="rotate(-90 24 235.0)">Squared Loss J (Log10 Scale)</text>
+  <line x1="85.0" y1="60" x2="85.0" y2="410" class="grid-line"/>
+  <text x="85.0" y="428" class="tick-label">0</text>
+  <line x1="147.5" y1="60" x2="147.5" y2="410" class="grid-line"/>
+  <text x="147.5" y="428" class="tick-label">10</text>
+  <line x1="210.0" y1="60" x2="210.0" y2="410" class="grid-line"/>
+  <text x="210.0" y="428" class="tick-label">20</text>
+  <line x1="272.5" y1="60" x2="272.5" y2="410" class="grid-line"/>
+  <text x="272.5" y="428" class="tick-label">30</text>
+  <line x1="335.0" y1="60" x2="335.0" y2="410" class="grid-line"/>
+  <text x="335.0" y="428" class="tick-label">40</text>
+  <line x1="397.5" y1="60" x2="397.5" y2="410" class="grid-line"/>
+  <text x="397.5" y="428" class="tick-label">50</text>
+  <line x1="460.0" y1="60" x2="460.0" y2="410" class="grid-line"/>
+  <text x="460.0" y="428" class="tick-label">60</text>
+  <line x1="522.5" y1="60" x2="522.5" y2="410" class="grid-line"/>
+  <text x="522.5" y="428" class="tick-label">70</text>
+  <line x1="585.0" y1="60" x2="585.0" y2="410" class="grid-line"/>
+  <text x="585.0" y="428" class="tick-label">80</text>
+  <line x1="647.5" y1="60" x2="647.5" y2="410" class="grid-line"/>
+  <text x="647.5" y="428" class="tick-label">90</text>
+  <line x1="710.0" y1="60" x2="710.0" y2="410" class="grid-line"/>
+  <text x="710.0" y="428" class="tick-label">100</text>
+  <line x1="85" y1="72.5" x2="710" y2="72.5" class="grid-line"/>
+  <text x="75" y="76.5" class="tick-label" style="text-anchor: end;">10⁰</text>
+  <line x1="85" y1="122.50000000000001" x2="710" y2="122.50000000000001" class="grid-line"/>
+  <text x="75" y="126.50000000000001" class="tick-label" style="text-anchor: end;">10^-2</text>
+  <line x1="85" y1="172.5" x2="710" y2="172.5" class="grid-line"/>
+  <text x="75" y="176.5" class="tick-label" style="text-anchor: end;">10^-4</text>
+  <line x1="85" y1="222.5" x2="710" y2="222.5" class="grid-line"/>
+  <text x="75" y="226.5" class="tick-label" style="text-anchor: end;">10^-6</text>
+  <line x1="85" y1="272.5" x2="710" y2="272.5" class="grid-line"/>
+  <text x="75" y="276.5" class="tick-label" style="text-anchor: end;">10^-8</text>
+  <line x1="85" y1="322.5" x2="710" y2="322.5" class="grid-line"/>
+  <text x="75" y="326.5" class="tick-label" style="text-anchor: end;">10^-10</text>
+  <line x1="85" y1="372.5" x2="710" y2="372.5" class="grid-line"/>
+  <text x="75" y="376.5" class="tick-label" style="text-anchor: end;">10^-12</text>
+  <path d="M 85.0,70.7 L 91.2,76.6 L 97.5,82.0 L 103.8,87.2 L 110.0,92.3 L 116.2,97.4 L 122.5,102.4 L 128.8,107.4 L 135.0,112.3 L 141.2,117.3 L 147.5,122.3 L 153.8,127.2 L 160.0,132.2 L 166.2,137.1 L 172.5,142.1 L 178.8,147.0 L 185.0,152.0 L 191.2,156.9 L 197.5,161.8 L 203.8,166.8 L 210.0,171.7 L 216.2,176.7 L 222.5,181.6 L 228.8,186.5 L 235.0,191.5 L 241.2,196.4 L 247.5,201.4 L 253.8,206.3 L 260.0,211.2 L 266.2,216.2 L 272.5,221.1 L 278.8,226.0 L 285.0,231.0 L 291.2,235.9 L 297.5,240.9 L 303.8,245.8 L 310.0,250.7 L 316.2,255.7 L 322.5,260.6 L 328.8,265.5 L 335.0,270.5 L 341.2,275.5 L 347.5,280.2 L 353.8,285.2 L 360.0,290.0 L 366.2,295.5 L 372.5,299.9 L 378.8,305.0 L 385.0,310.6 L 391.2,315.0 L 397.5,322.5 L 403.8,322.5 L 410.0,322.5 L 416.2,422.5 L 422.5,422.5 L 428.8,422.5 L 435.0,422.5 L 441.2,422.5 L 447.5,422.5 L 453.8,422.5 L 460.0,422.5 L 466.2,422.5 L 472.5,422.5 L 478.8,422.5 L 485.0,422.5 L 491.2,422.5 L 497.5,422.5 L 503.8,422.5 L 510.0,422.5 L 516.2,422.5 L 522.5,422.5 L 528.8,422.5 L 535.0,422.5 L 541.2,422.5 L 547.5,422.5 L 553.8,422.5 L 560.0,422.5 L 566.2,422.5 L 572.5,422.5 L 578.8,422.5 L 585.0,422.5 L 591.2,422.5 L 597.5,422.5 L 603.8,422.5 L 610.0,422.5 L 616.2,422.5 L 622.5,422.5 L 628.8,422.5 L 635.0,422.5 L 641.2,422.5 L 647.5,422.5 L 653.8,422.5 L 660.0,422.5 L 666.2,422.5 L 672.5,422.5 L 678.8,422.5 L 685.0,422.5 L 691.2,422.5 L 697.5,422.5 L 703.8,422.5 L 710.0,422.5" fill="none" stroke="#7c3aed" stroke-width="3"/>
+  <circle cx="85.0" cy="70.67958730196726" r="5.5" fill="#ef4444" stroke="#ffffff" stroke-width="2"/>
+  <rect x="97.0" y="58.67958730196726" width="150" height="24" rx="4" fill="#fef2f2" stroke="#fecaca"/>
+  <text x="103.0" y="74.67958730196726" font-size="11" font-weight="700" fill="#991b1b">Step 0: J = 1.1825</text>
+  <circle cx="710.0" cy="422.50000000000006" r="5.5" fill="#10b981" stroke="#ffffff" stroke-width="2"/>
+  <rect x="530.0" y="394.50000000000006" width="170" height="24" rx="4" fill="#ecfdf5" stroke="#a7f3d0"/>
+  <text x="538.0" y="410.50000000000006" font-size="11" font-weight="700" fill="#065f46">Step 100: J = 0.00e+00</text>
+</svg>

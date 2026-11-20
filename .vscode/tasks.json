@@ -1,0 +1,57 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Run Workbench (Launch.exe)",
+            "type": "shell",
+            "command": "${workspaceFolder}/Launch.exe",
+            "isBackground": true,
+            "problemMatcher": [],
+            "group": {
+                "kind": "build",
+                "isDefault": true
+            },
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Run Workbench (launch_workbench.bat)",
+            "type": "shell",
+            "command": "cmd.exe",
+            "args": ["/c", "${workspaceFolder}/launch_workbench.bat"],
+            "isBackground": true,
+            "problemMatcher": [],
+            "presentation": {
+                "echo": true,
+                "reveal": "always",
+                "focus": false,
+                "panel": "shared"
+            }
+        },
+        {
+            "label": "Stop Workbench",
+            "type": "shell",
+            "command": "${workspaceFolder}/Launch.exe",
+            "args": ["--stop"],
+            "problemMatcher": []
+        },
+        {
+            "label": "CMake: Build All (Backend & Tests)",
+            "type": "shell",
+            "command": "cmake --build build --config Release",
+            "problemMatcher": "$gcc",
+            "group": "build"
+        },
+        {
+            "label": "CTest: Run All Tests",
+            "type": "shell",
+            "command": "ctest --test-dir build --output-on-failure",
+            "problemMatcher": [],
+            "group": "test"
+        }
+    ]
+}

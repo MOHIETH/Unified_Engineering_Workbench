@@ -139,8 +139,8 @@
 
 <h2>3. Module-by-Module Technical Deep Dive</h2>
 
-<h3>Task A: Architecture, Diagnostics &amp; Standalone Launcher</h3>
-<p>Task A establishes the software backbone and standalone packaging infrastructure. The C++ backend registers <code>GET /api/health</code> returning machine architecture, compiler version (GCC 16.2.0), and C++ standard (201703L). The standalone Windows distribution package (<code>UnifiedEngineeringWorkbench_Windows_x64.zip</code>) bundles the compiled backend, static production assets, a lightweight PowerShell .NET static server (<code>serve_static.ps1</code>), and an orchestrating batch launcher (<code>launch_workbench.bat</code>).</p>
+<h3>Task A: Architecture, Diagnostics &amp; One-Click Launcher</h3>
+<p>Task A establishes the decoupled software backbone, automated diagnostics, and standalone packaging infrastructure. The native C++17 backend registers <code>GET /api/health</code> returning runtime diagnostics, compiler version (GCC 16.2.0), and C++ standard (201703L). For primary delivery, a compiled Windows x64 native binary <code>Launch.exe</code> provides one-click execution without terminal commands, PowerShell prompts, administrator rights, or first-run builds. An editor run configuration (<code>.vscode/launch.json</code> &amp; <code>tasks.json</code>) is provided for VS Code and Antigravity, while <code>launch_workbench.bat</code> and <code>serve_static.ps1</code> provide transparent script alternatives.</p>
 
 <h3>Task B: CAD Geometry Discretization &amp; Temperature Point Clouds</h3>
 <p>Task B implements high-speed streaming parsers for standard CAD surface meshes and finite-element nodal fields:</p>
@@ -163,12 +163,194 @@
 <p>• <strong>High-Resolution Instrumentation:</strong> Measured using <code>std::chrono::steady_clock</code> after untimed warm-up passes to eliminate CPU cache cold-start effects.</p>
 <p>• <strong>Strict Numerical Equivalence:</strong> Maximum temperature discrepancy between serial and parallel runs is exactly 0.00°C (&le; 10^-8°C tolerance). Parallel speedup and efficiency are benchmarked against Amdahl's Law.</p>
 
-<h3>Task E: Tri-Device Embedded System Emulation</h3>
-<p>Task E implements a simulated embedded hardware architecture representing three target systems:</p>
-<p>1. <strong>STM32H743ZI ARM Cortex-M7 Microcontroller</strong> (480 MHz, 2MB Flash, 512KB SRAM)<br>
-2. <strong>Xilinx Artix-7 XC7A100T FPGA</strong> (101,440 logic cells, 4,860 Kb BRAM)<br>
-3. <strong>FTDI FT2232H High-Speed USB to JTAG/SWD Debug Probe</strong></p>
-<p>The backend maintains stateful connection handshakes, telemetry streams (operating voltage 3.30V, current draw, core temperature, link status, packet counters), and programmatic fault injection (CRC mismatch, framing error, timeout) with link recovery mechanisms.</p>
+<h3>Task E: Tri-Device Embedded System Integration (Simulated Mocks)</h3>
+<p><em>Scope Notice: In compliance with assignment rules, physical wiring, PCB fabrication, and firmware flashing are not required. All embedded hardware operations are executed via native C++ mock adapters (<code>backend/src/embedded_workbench.cpp</code>) with explicit simulated labeling.</em></p>
+
+<p><strong>Architectural Distinction: Why JTAG is a Debug Interface, NOT a Compute Board:</strong><br>
+A common pitfall in embedded architecture is conflating debug infrastructure with target compute nodes. The JTAG adapter (FTDI FT2232H) implements the IEEE 1149.1 Standard Test Access Port (TAP) and ARM Serial Wire Debug (SWD) protocols. Its sole role is boundary scan testing, instruction/data register shifting, in-circuit emulation (ICE), non-volatile flash programming, and hardware breakpoint injection. It possesses <strong>no user execution engine, no application processor, and cannot execute software workloads</strong>. It acts exclusively as an external diagnostic master. In contrast, the <strong>STM32H743ZI MCU</strong> (ARM Cortex-M7 @ 480 MHz) executes deterministic real-time control firmware, and the <strong>AMD/Xilinx Artix-7 XC7A100T FPGA</strong> executes parallel spatial hardware pipelines (101,440 logic cells, 240 DSP slices).</p>
+
+<h4>Electrical Architecture Block Diagram</h4>
+<div style="background: #0f172a; color: #38bdf8; padding: 10px 14px; font-family: monospace; font-size: 7.2pt; border-radius: 4px; line-height: 1.25; margin: 8px 0; overflow-x: auto;">
+[HOST PC (Windows 11 x64 / C++ Core Engine)]<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;USB 2.0 High-Speed (480 Mbps)<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
++-----------------------------------------------------------------------------------+<br>
+|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;JTAG / UART DEBUG PROBE (FTDI FT2232H DUAL-CHANNEL)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
+|&nbsp;&nbsp;Channel A: MPSSE JTAG/SWD (TCK, TMS, TDI, TDO)&nbsp;&nbsp;|&nbsp;&nbsp;Channel B: CDC Virtual COM UART&nbsp;|<br>
+|&nbsp;&nbsp;TXS0108E Bidirectional Level Shifter (3.3V/1.8V)&nbsp;|&nbsp;&nbsp;3.3V LVCMOS UART (TXD, RXD)&nbsp;&nbsp;&nbsp;&nbsp;|<br>
++-----------------------------------------------------------------------------------+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;JTAG Scan Chain &amp; SWD Bus&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;| UART Telemetry Stream<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;v<br>
++------------------------------------+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+------------------------------------+<br>
+|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;MCU: STM32H743ZI (CORTEX-M7)&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;FPGA: ARTIX-7 (XC7A100T)&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
+|&nbsp;Power: 3.3V VDD, Common GND&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;Power: 1.0V VCCINT, 1.8V VCCAUX,&nbsp;&nbsp;&nbsp;|<br>
+|&nbsp;SWD Header: PA13 (SWDIO), PA14(CLK)|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;3.3V VCCO Banks&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|<br>
+|&nbsp;Telemetry: USART3 PD8(TX), PD9(RX)&nbsp;|&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;JTAG Header: 14-pin Xilinx 2.0mm&nbsp;&nbsp;&nbsp;|<br>
+|&nbsp;Role: Real-time sensor acquisition |&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;|&nbsp;Role: Spatial hardware accelerator |<br>
++------------------------------------+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;+------------------------------------+<br>
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;\=== Inter-Board Bus (SPI / PMOD JA) ===/
+</div>
+
+<h4>Interface &amp; Pin-Voltage Specification Table</h4>
+<table>
+  <thead>
+    <tr>
+      <th>Signal</th>
+      <th>Source (Master)</th>
+      <th>Destination</th>
+      <th>Bus / Domain</th>
+      <th>Nominal Voltage</th>
+      <th>Level Shift</th>
+      <th>Connector &amp; Pinout</th>
+      <th>Functional Role</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><code>USB_DP/DM</code></td>
+      <td>Host PC</td>
+      <td>FT2232H</td>
+      <td>USB 2.0 Differential</td>
+      <td>3.3V (5V VBUS)</td>
+      <td>None (Native)</td>
+      <td>USB Type-C / Type-B</td>
+      <td>480 Mbps host uplink</td>
+    </tr>
+    <tr>
+      <td><code>VBUS_5V</code></td>
+      <td>Host USB</td>
+      <td>Power Regulators</td>
+      <td>Primary Power</td>
+      <td>5.0V &plusmn; 5%</td>
+      <td>None</td>
+      <td>USB Pin 1</td>
+      <td>Primary system power feed</td>
+    </tr>
+    <tr>
+      <td><code>VDD_3V3</code></td>
+      <td>Buck Regulator</td>
+      <td>MCU, I/O Banks, FTDI</td>
+      <td>Main System VDD</td>
+      <td>3.3V &plusmn; 2%</td>
+      <td>None</td>
+      <td>Power distribution net</td>
+      <td>Digital logic supply for MCU &amp; I/O</td>
+    </tr>
+    <tr>
+      <td><code>VDD_1V8</code></td>
+      <td>Buck Regulator</td>
+      <td>FPGA VCCAUX</td>
+      <td>Auxiliary Domain</td>
+      <td>1.8V &plusmn; 2%</td>
+      <td>None</td>
+      <td>Power distribution net</td>
+      <td>FPGA clock manager &amp; config logic</td>
+    </tr>
+    <tr>
+      <td><code>VDD_1V0</code></td>
+      <td>Buck Regulator</td>
+      <td>FPGA VCCINT</td>
+      <td>FPGA Core Logic</td>
+      <td>1.0V &plusmn; 2%</td>
+      <td>None</td>
+      <td>Power distribution net</td>
+      <td>Core internal FPGA fabric power</td>
+    </tr>
+    <tr>
+      <td><code>GND</code></td>
+      <td>Common</td>
+      <td>All Boards</td>
+      <td>Ground Reference</td>
+      <td>0.0V Ref</td>
+      <td>Star Tie</td>
+      <td>Chassis &amp; ground planes</td>
+      <td>Unified low-impedance reference</td>
+    </tr>
+    <tr>
+      <td><code>JTAG_TCK</code></td>
+      <td>FT2232H (Master)</td>
+      <td>FPGA / MCU</td>
+      <td>JTAG Test Clock</td>
+      <td>1.8V / 3.3V</td>
+      <td>TXS0108E</td>
+      <td>14-pin Xilinx Pin 4</td>
+      <td>Synchronous test clock (up to 30 MHz)</td>
+    </tr>
+    <tr>
+      <td><code>JTAG_TMS</code></td>
+      <td>FT2232H (Master)</td>
+      <td>FPGA / MCU</td>
+      <td>JTAG Mode Select</td>
+      <td>1.8V / 3.3V</td>
+      <td>TXS0108E</td>
+      <td>14-pin Xilinx Pin 2</td>
+      <td>TAP state machine control</td>
+    </tr>
+    <tr>
+      <td><code>JTAG_TDI</code></td>
+      <td>FT2232H (Master)</td>
+      <td>FPGA (1st TAP)</td>
+      <td>JTAG Data In</td>
+      <td>1.8V / 3.3V</td>
+      <td>TXS0108E</td>
+      <td>14-pin Xilinx Pin 8</td>
+      <td>Instruction/data serial shift-in</td>
+    </tr>
+    <tr>
+      <td><code>JTAG_TDO</code></td>
+      <td>FPGA (Last TAP)</td>
+      <td>FT2232H (Slave)</td>
+      <td>JTAG Data Out</td>
+      <td>1.8V / 3.3V</td>
+      <td>TXS0108E</td>
+      <td>14-pin Xilinx Pin 6</td>
+      <td>Instruction/data serial shift-out</td>
+    </tr>
+    <tr>
+      <td><code>MCU_SWCLK</code></td>
+      <td>FT2232H (Master)</td>
+      <td>STM32 PA14</td>
+      <td>ARM SWD Clock</td>
+      <td>3.3V LVCMOS</td>
+      <td>Direct (100&Omega;)</td>
+      <td>10-pin Cortex Debug Pin 4</td>
+      <td>Serial wire debug clock</td>
+    </tr>
+    <tr>
+      <td><code>MCU_SWDIO</code></td>
+      <td>Bidirectional</td>
+      <td>STM32 PA13</td>
+      <td>ARM SWD Data</td>
+      <td>3.3V LVCMOS</td>
+      <td>Pull-up (100k)</td>
+      <td>10-pin Cortex Debug Pin 2</td>
+      <td>Bidirectional debug data/trace</td>
+    </tr>
+    <tr>
+      <td><code>MCU_UART_TX</code></td>
+      <td>STM32 (PD8)</td>
+      <td>FT2232H (RXD)</td>
+      <td>UART Telemetry</td>
+      <td>3.3V LVCMOS</td>
+      <td>Direct</td>
+      <td>Nucleo Morpho CN11 Pin 1</td>
+      <td>MCU diagnostic stream (115200 baud)</td>
+    </tr>
+    <tr>
+      <td><code>MCU_UART_RX</code></td>
+      <td>FT2232H (TXD)</td>
+      <td>STM32 (PD9)</td>
+      <td>UART Commands</td>
+      <td>3.3V LVCMOS</td>
+      <td>Direct</td>
+      <td>Nucleo Morpho CN11 Pin 2</td>
+      <td>Command ingestion from workbench</td>
+    </tr>
+  </tbody>
+</table>
+
+<p><strong>Safe Integration, Fault Injection &amp; Recovery:</strong> The mock adapter backend (<code>backend/src/embedded_workbench.cpp</code>) demonstrates stateful connection handshakes, telemetry streams (operating voltage 3.30V, current draw, core temperature, link status, packet counters), and programmatic fault injection (CRC mismatch, framing error, timeout) with link recovery mechanisms to ensure safe prototype exploration without risking physical silicon.</p>
 
 <h3>Task F: Native Scalar Backpropagation Optimization Engine</h3>
 <p>Task F implements a scalar neural network optimization benchmark: input x=1.0, target y=2.0, affine transformation z = w·x + b, activation h = tanh(z), output prediction y_hat = v·h + c, and squared error loss L = 0.5·(y_hat - y)&sup2;.</p>

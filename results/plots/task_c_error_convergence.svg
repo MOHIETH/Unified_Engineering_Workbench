@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 480" width="700" height="480">
+  <style>
+    text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; }
+    .grid-line { stroke: #e2e8f0; stroke-width: 1; stroke-dasharray: 4,4; }
+    .axis { stroke: #475569; stroke-width: 1.5; }
+    .axis-label { font-size: 13px; font-weight: 600; fill: #1e293b; text-anchor: middle; }
+    .tick-label { font-size: 11px; fill: #64748b; text-anchor: middle; }
+    .title { font-size: 16px; font-weight: 700; fill: #0f172a; text-anchor: middle; }
+    .subtitle { font-size: 12px; fill: #475569; text-anchor: middle; }
+    .callout { font-size: 11px; font-weight: 600; fill: #0f172a; }
+  </style>
+
+  <rect width="700" height="480" fill="#ffffff"/>
+  <text x="350.0" y="28" class="title">Task C: Mesh Convergence Analysis (Log-Log Scale)</text>
+  <text x="350.0" y="46" class="subtitle">Max Midpoint Error vs. Element Size h &mdash; Verifying O(h&sup2;) Second-Order Accuracy</text>
+
+  <!-- Axes -->
+  <line x1="85" y1="60" x2="85" y2="410" class="axis"/>
+  <line x1="85" y1="410" x2="660" y2="410" class="axis"/>
+  <text x="372.5" y="460" class="axis-label">Element Size h = L / N (meters)</text>
+  <text x="24" y="235.0" class="axis-label" transform="rotate(-90 24 235.0)">Max Midpoint Absolute Error (&deg;C)</text>
+  <line x1="135.65750679966587" y1="60" x2="135.65750679966587" y2="410" class="grid-line"/>
+  <text x="135.65750679966587" y="428" class="tick-label">0.0125</text>
+  <line x1="293.01409544220155" y1="60" x2="293.01409544220155" y2="410" class="grid-line"/>
+  <text x="293.01409544220155" y="428" class="tick-label">0.025</text>
+  <line x1="450.37068408473704" y1="60" x2="450.37068408473704" y2="410" class="grid-line"/>
+  <text x="450.37068408473704" y="428" class="tick-label">0.05</text>
+  <line x1="607.7272727272727" y1="60" x2="607.7272727272727" y2="410" class="grid-line"/>
+  <text x="607.7272727272727" y="428" class="tick-label">0.1</text>
+  <line x1="85" y1="376.4950007226698" x2="660" y2="376.4950007226698" class="grid-line"/>
+  <text x="75" y="380.4950007226698" class="tick-label" style="text-anchor: end;">0.02</text>
+  <line x1="85" y1="310.1716659439969" x2="660" y2="310.1716659439969" class="grid-line"/>
+  <text x="75" y="314.1716659439969" class="tick-label" style="text-anchor: end;">0.05</text>
+  <line x1="85" y1="260.0" x2="660" y2="260.0" class="grid-line"/>
+  <text x="75" y="264.0" class="tick-label" style="text-anchor: end;">0.1</text>
+  <line x1="85" y1="209.82833405600314" x2="660" y2="209.82833405600314" class="grid-line"/>
+  <text x="75" y="213.82833405600314" class="tick-label" style="text-anchor: end;">0.2</text>
+  <line x1="85" y1="143.50499927733023" x2="660" y2="143.50499927733023" class="grid-line"/>
+  <text x="75" y="147.50499927733023" class="tick-label" style="text-anchor: end;">0.5</text>
+  <line x1="85" y1="93.33333333333337" x2="660" y2="93.33333333333337" class="grid-line"/>
+  <text x="75" y="97.33333333333337" class="tick-label" style="text-anchor: end;">1.0</text>
+  <path d="M 607.7,77.2 L 450.4,177.5 L 293.0,277.9 L 135.7,378.2" fill="none" stroke="#2563eb" stroke-width="3"/>
+  <circle cx="607.7272727272727" cy="77.18166449865727" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+  <text x="617.7272727272727" y="69.18166449865727" class="callout">N=10: err=1.2500&deg;C</text>
+  <circle cx="450.37068408473704" cy="177.52499638665103" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+  <text x="460.37068408473704" y="169.52499638665103" class="callout">N=20: err=0.3125&deg;C</text>
+  <circle cx="293.01409544220155" cy="277.86832827464474" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+  <text x="303.01409544220155" y="269.86832827464474" class="callout">N=40: err=0.0781&deg;C</text>
+  <circle cx="135.65750679966587" cy="378.21166016263845" r="5.5" fill="#2563eb" stroke="#ffffff" stroke-width="2"/>
+  <text x="145.65750679966587" y="370.21166016263845" class="callout">N=80: err=0.0195&deg;C</text>
+
+  <!-- Slope triangle -->
+  <polygon points="293.01409544220155,277.86832827464474 450.37068408473704,277.86832827464474 450.37068408473704,177.52499638665103" fill="#eff6ff" stroke="#3b82f6" stroke-width="1.5" stroke-dasharray="3,3"/>
+  <text x="366.6923897634693" y="292.86832827464474" font-size="11" font-weight="700" fill="#1d4ed8">&Delta;log(h) = 1.0</text>
+  <text x="458.37068408473704" y="231.69666233064788" font-size="11" font-weight="700" fill="#1d4ed8">&Delta;log(err) = 2.0</text>
+  <rect x="105" y="75" width="260" height="42" rx="4" fill="#f8fafc" stroke="#cbd5e1"/>
+  <text x="115" y="92" font-size="12" font-weight="700" fill="#0f172a">Slope p = 2.0000 (Exact Second-Order)</text>
+  <text x="115" y="108" font-size="10.5" fill="#475569">Halving h reduces midpoint error by 4.00&times;</text>
+</svg>

@@ -22,6 +22,7 @@ cmake_install.cmake
 Makefile
 
 # Frontend & Node.js
+dist/
 frontend/node_modules/
 frontend/dist/
 frontend/.vite/
@@ -30,13 +31,19 @@ yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 
-# IDE & Editor files
-.vscode/
+# IDE & Editor files (track Workbench VS Code launch configurations)
+!.vscode/
+!.vscode/launch.json
+!.vscode/tasks.json
 .idea/
 *.swp
 *.swo
 *.sublime-project
 *.sublime-workspace
+
+# Submission Archives & Staging
+CandidateID_Workbench.zip
+CandidateID_Workbench/
 
 # Operating System files
 Thumbs.db
